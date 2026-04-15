@@ -1,17 +1,1 @@
-{
-  "firestore": {
-    "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
-  },
-  "emulators": {
-    "auth": {
-      "port": 9099
-    },
-    "firestore": {
-      "port": 8080
-    },
-    "ui": {
-      "enabled": true
-    }
-  }
-}
+{"firestore":{"rules":"firestore.rules","indexes":"firestore.indexes.json"},"emulators":{"auth":{"port":9099},"firestore":{"port":8080},"ui":{"enabled":true}},"flutter":{"platforms":{"android":{"default":{"projectId":"services-travel-logs","appId":"1:440724928124:android:f60e0ce02ed969d7117bf9","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"services-travel-logs","configurations":{"android":"1:440724928124:android:f60e0ce02ed969d7117bf9","ios":"1:440724928124:ios:81599229cf7b49d3117bf9","macos":"1:440724928124:ios:2028f72ccb22e71c117bf9","web":"1:440724928124:web:c72e71db0e5a4b25117bf9","windows":"1:440724928124:web:2aa9c4177ba5dba2117bf9"}}}}}}

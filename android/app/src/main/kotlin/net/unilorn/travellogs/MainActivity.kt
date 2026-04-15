@@ -1,4 +1,4 @@
-package com.example.travel_logs_for_mobile
+package net.unilorn.travellogs
 
 import io.flutter.embedding.android.FlutterActivity
 
