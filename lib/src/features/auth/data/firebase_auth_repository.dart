@@ -62,7 +62,6 @@ class FirebaseAuthRepository implements AuthRepository {
     }
 
     final appUser = _toAppUser(firebaseUser);
-    await _upsertUserProfile(appUser);
     return appUser;
   }
 
