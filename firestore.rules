@@ -63,6 +63,29 @@ service cloud.firestore {
         allow read: if isMember(itineraryDoc(itineraryId).data);
         allow create, update, delete: if canEditItinerary(itineraryDoc(itineraryId).data);
       }
+
+      match /ai_runs/{runId} {
+        allow read: if isMember(itineraryDoc(itineraryId).data);
+        allow create: if canEditItinerary(itineraryDoc(itineraryId).data);
+        allow update, delete: if itineraryRole(itineraryDoc(itineraryId).data, request.auth.uid) == 'owner';
+      }
+    }
+
+    match /trip_records/{recordId} {
+      allow create: if isSignedIn() &&
+          request.resource.data.ownerUid == request.auth.uid;
+      allow read, update, delete: if isSignedIn() &&
+          resource.data.ownerUid == request.auth.uid;
+
+      match /sessions/{sessionId} {
+        allow read, create, update, delete: if isSignedIn() &&
+            get(/databases/$(database)/documents/trip_records/$(recordId)).data.ownerUid == request.auth.uid;
+      }
+
+      match /sessions/{sessionId}/track_points/{pointId} {
+        allow read, create, update, delete: if isSignedIn() &&
+            get(/databases/$(database)/documents/trip_records/$(recordId)).data.ownerUid == request.auth.uid;
+      }
     }
   }
 }

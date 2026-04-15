@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Travel Logs uses location while tracking your movement during a trip session.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Travel Logs uses your location to record active travel sessions and show navigation progress.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

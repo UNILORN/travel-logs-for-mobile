@@ -1,9 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'package:travel_logs_for_mobile/src/app/travel_logs_app.dart';
+import 'package:travel_logs_for_mobile/src/core/localization/app_localizations.dart';
 import 'package:travel_logs_for_mobile/src/features/ai/domain/ai_trip_planner.dart';
 import 'package:travel_logs_for_mobile/src/features/ai/providers.dart';
 import 'package:travel_logs_for_mobile/src/features/auth/domain/app_user.dart';
@@ -14,6 +16,8 @@ import 'package:travel_logs_for_mobile/src/features/itineraries/domain/itinerary
 import 'package:travel_logs_for_mobile/src/features/itineraries/providers.dart';
 
 void main() {
+  final ja = AppLocalizations(const Locale('ja'));
+
   testWidgets('unauthenticated users land on sign-in', (tester) async {
     final authRepository = FakeAuthRepository();
     final itineraryRepository = FakeItineraryRepository();
@@ -31,7 +35,7 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in with Google'), findsOneWidget);
+    expect(find.text(ja.signInWithGoogle), findsOneWidget);
   });
 
   testWidgets('authenticated users see itinerary list', (tester) async {
@@ -70,15 +74,14 @@ void main() {
       ),
     );
 
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
 
-    expect(find.text('My itineraries'), findsOneWidget);
+    expect(find.text(ja.tripsTitle), findsOneWidget);
     expect(find.text('Kyoto weekend'), findsOneWidget);
   });
 
-  test('AI draft parser removes markdown fences', () async {
-    final planner = TestableAiTripPlanner();
+  test('AI drafts keep generated JSON for later persistence', () async {
+    final planner = FakeAiTripPlanner();
 
     final draft = await planner.generatePlan(
       AiPlanRequest(
@@ -93,7 +96,7 @@ void main() {
       ),
     );
 
-    expect(draft.days, hasLength(1));
+    expect(draft.generatedJson['destination'], 'Kyoto');
     expect(draft.days.first.activities.first.locationName, 'Gion');
   });
 }
@@ -181,7 +184,27 @@ class FakeItineraryRepository implements ItineraryRepository {
 
   @override
   Stream<ItineraryDetail?> watchItineraryDetail(String itineraryId) {
-    return const Stream.empty();
+    return Stream.value(
+      ItineraryDetail(
+        itinerary: _items.firstWhere(
+          (item) => item.id == itineraryId,
+          orElse: () => Itinerary(
+            id: itineraryId,
+            title: 'Untitled',
+            destination: '',
+            startDate: DateTime(2026, 4, 20),
+            endDate: DateTime(2026, 4, 20),
+            ownerUid: 'user-1',
+            memberIds: const ['user-1'],
+            memberRoles: const {'user-1': 'owner'},
+            createdAt: DateTime(2026, 4, 1),
+            updatedAt: DateTime(2026, 4, 1),
+          ),
+        ),
+        members: const [],
+        days: const [],
+      ),
+    );
   }
 
   @override
@@ -198,46 +221,14 @@ class FakeAiTripPlanner implements AiTripPlanner {
       destination: request.destination,
       startDate: request.startDate,
       endDate: request.endDate,
-      days: const [],
-    );
-  }
-}
-
-class TestableAiTripPlanner extends FakeAiTripPlanner {
-  @override
-  Future<AiPlanDraft> generatePlan(AiPlanRequest request) async {
-    final cleaned = '''
-```json
-{
-  "days": [
-    {
-      "dayNumber": 1,
-      "date": "2026-04-20",
-      "summary": "Arrival and central highlights",
-      "activities": [
-        {
-          "title": "Check in",
-          "locationName": "Gion",
-          "notes": "Drop luggage and start on foot."
-        }
-      ]
-    }
-  ]
-}
-```
-'''.replaceAll('```json', '').replaceAll('```', '');
-
-    expect(cleaned.trim().startsWith('{'), isTrue);
-
-    return AiPlanDraft(
-      title: request.title,
-      destination: request.destination,
-      startDate: request.startDate,
-      endDate: request.endDate,
+      generatedJson: {
+        'title': request.title,
+        'destination': request.destination,
+      },
       days: [
         ItineraryDay(
           dayNumber: 1,
-          date: DateTime(2026, 4, 20),
+          date: request.startDate,
           summary: 'Arrival and central highlights',
           activities: const [
             ItineraryActivity(
