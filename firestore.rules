@@ -32,6 +32,11 @@ service cloud.firestore {
       allow read, write: if isSignedIn() && request.auth.uid == userId;
     }
 
+    match /user_directory/{userId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
     match /itineraries/{itineraryId} {
       allow create: if isSignedIn() &&
           request.resource.data.ownerUid == request.auth.uid &&

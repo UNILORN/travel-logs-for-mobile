@@ -62,9 +62,12 @@ flutter run
 ## Firestore model
 
 - `users/{uid}`: app profile mirror of Firebase Auth
+- `user_directory/{uid}`: signed-in invite lookup directory
 - `itineraries/{itineraryId}`: trip overview, owner, member ids, role map
 - `itineraries/{itineraryId}/members/{uid}`: share metadata
 - `itineraries/{itineraryId}/days/{dayId}`: AI-generated daily plan
+
+See [docs/firestore-schema.md](/home/unilorn/Document/travel-logs-for-mobile/travel_logs_for_mobile/docs/firestore-schema.md:1) for the schema design guide and future collection plan.
 
 ## Important notes
 

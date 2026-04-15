@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import 'dto/user_directory_entry_dto.dart';
+import 'dto/user_profile_dto.dart';
 import '../domain/app_user.dart';
 import '../domain/auth_repository.dart';
 
@@ -90,18 +92,33 @@ class FirebaseAuthRepository implements AuthRepository {
 
   Future<void> _upsertUserProfile(AppUser user) {
     final userRef = _firestore.collection('users').doc(user.uid);
+    final directoryRef = _firestore.collection('user_directory').doc(user.uid);
+    final profileDto = UserProfileDto.fromDomain(user);
+    final directoryDto = UserDirectoryEntryDto(
+      uid: user.uid,
+      email: user.email,
+      emailLower: user.emailLower,
+      displayName: user.displayName,
+      photoUrl: user.photoUrl,
+    );
     return _firestore.runTransaction((transaction) async {
       final snapshot = await transaction.get(userRef);
       final payload = {
-        ...user.toDocument(),
+        ...profileDto.toDocument(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      final directoryPayload = {
+        ...directoryDto.toDocument(),
         'updatedAt': FieldValue.serverTimestamp(),
       };
 
       if (!snapshot.exists) {
         payload['createdAt'] = FieldValue.serverTimestamp();
+        directoryPayload['createdAt'] = FieldValue.serverTimestamp();
       }
 
       transaction.set(userRef, payload, SetOptions(merge: true));
+      transaction.set(directoryRef, directoryPayload, SetOptions(merge: true));
     });
   }
 }
