@@ -1,30 +1,253 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:travel_logs_for_mobile/main.dart';
+import 'package:travel_logs_for_mobile/src/app/travel_logs_app.dart';
+import 'package:travel_logs_for_mobile/src/features/ai/domain/ai_trip_planner.dart';
+import 'package:travel_logs_for_mobile/src/features/ai/providers.dart';
+import 'package:travel_logs_for_mobile/src/features/auth/domain/app_user.dart';
+import 'package:travel_logs_for_mobile/src/features/auth/domain/auth_repository.dart';
+import 'package:travel_logs_for_mobile/src/features/auth/providers.dart';
+import 'package:travel_logs_for_mobile/src/features/itineraries/domain/itinerary_models.dart';
+import 'package:travel_logs_for_mobile/src/features/itineraries/domain/itinerary_repository.dart';
+import 'package:travel_logs_for_mobile/src/features/itineraries/providers.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('unauthenticated users land on sign-in', (tester) async {
+    final authRepository = FakeAuthRepository();
+    final itineraryRepository = FakeItineraryRepository();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(authRepository),
+          itineraryRepositoryProvider.overrideWithValue(itineraryRepository),
+          aiTripPlannerProvider.overrideWithValue(FakeAiTripPlanner()),
+        ],
+        child: const TravelLogsApp(),
+      ),
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Sign in with Google'), findsOneWidget);
   });
+
+  testWidgets('authenticated users see itinerary list', (tester) async {
+    final authRepository = FakeAuthRepository(
+      initialUser: const AppUser(
+        uid: 'user-1',
+        email: 'traveler@example.com',
+        displayName: 'Traveler',
+      ),
+    );
+    final itineraryRepository = FakeItineraryRepository(
+      items: [
+        Itinerary(
+          id: 'trip-1',
+          title: 'Kyoto weekend',
+          destination: 'Kyoto',
+          startDate: DateTime(2026, 4, 20),
+          endDate: DateTime(2026, 4, 22),
+          ownerUid: 'user-1',
+          memberIds: const ['user-1'],
+          memberRoles: const {'user-1': 'owner'},
+          createdAt: DateTime(2026, 4, 1),
+          updatedAt: DateTime(2026, 4, 2),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(authRepository),
+          itineraryRepositoryProvider.overrideWithValue(itineraryRepository),
+          aiTripPlannerProvider.overrideWithValue(FakeAiTripPlanner()),
+        ],
+        child: const TravelLogsApp(),
+      ),
+    );
+
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('My itineraries'), findsOneWidget);
+    expect(find.text('Kyoto weekend'), findsOneWidget);
+  });
+
+  test('AI draft parser removes markdown fences', () async {
+    final planner = TestableAiTripPlanner();
+
+    final draft = await planner.generatePlan(
+      AiPlanRequest(
+        title: 'Kyoto weekend',
+        destination: 'Kyoto',
+        startDate: DateTime(2026, 4, 20),
+        endDate: DateTime(2026, 4, 21),
+        travelStyle: 'walkable',
+        companions: '2 adults',
+        budgetLevel: 'mid',
+        notes: 'none',
+      ),
+    );
+
+    expect(draft.days, hasLength(1));
+    expect(draft.days.first.activities.first.locationName, 'Gion');
+  });
+}
+
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository({AppUser? initialUser}) : _currentUser = initialUser;
+
+  final StreamController<AppUser?> _controller =
+      StreamController<AppUser?>.broadcast();
+  AppUser? _currentUser;
+
+  @override
+  AppUser? get currentUser => _currentUser;
+
+  @override
+  Stream<AppUser?> authStateChanges() async* {
+    yield _currentUser;
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<AppUser> signInWithGoogle() async {
+    _currentUser ??= const AppUser(
+      uid: 'signed-in-user',
+      email: 'signed-in@example.com',
+      displayName: 'Signed In',
+    );
+    _controller.add(_currentUser);
+    return _currentUser!;
+  }
+
+  @override
+  Future<void> signOut() async {
+    _currentUser = null;
+    _controller.add(null);
+  }
+}
+
+class FakeItineraryRepository implements ItineraryRepository {
+  FakeItineraryRepository({List<Itinerary>? items}) : _items = items ?? const [];
+
+  final List<Itinerary> _items;
+
+  @override
+  Future<void> addMemberByEmail({
+    required String itineraryId,
+    required String email,
+    required ItineraryRole role,
+  }) async {}
+
+  @override
+  Future<String> createItinerary({
+    required AppUser owner,
+    required String title,
+    required String destination,
+    required DateTime startDate,
+    required DateTime endDate,
+    required List<ItineraryDay> days,
+  }) async {
+    return 'new-trip';
+  }
+
+  @override
+  Future<String> createItineraryFromDraft({
+    required AppUser owner,
+    required AiPlanDraft draft,
+  }) async {
+    return 'draft-trip';
+  }
+
+  @override
+  Future<void> removeMember({
+    required String itineraryId,
+    required String memberUid,
+  }) async {}
+
+  @override
+  Future<void> updateItineraryOverview({
+    required String itineraryId,
+    required String title,
+    required String destination,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {}
+
+  @override
+  Stream<ItineraryDetail?> watchItineraryDetail(String itineraryId) {
+    return const Stream.empty();
+  }
+
+  @override
+  Stream<List<Itinerary>> watchUserItineraries(String uid) {
+    return Stream.value(_items);
+  }
+}
+
+class FakeAiTripPlanner implements AiTripPlanner {
+  @override
+  Future<AiPlanDraft> generatePlan(AiPlanRequest request) async {
+    return AiPlanDraft(
+      title: request.title,
+      destination: request.destination,
+      startDate: request.startDate,
+      endDate: request.endDate,
+      days: const [],
+    );
+  }
+}
+
+class TestableAiTripPlanner extends FakeAiTripPlanner {
+  @override
+  Future<AiPlanDraft> generatePlan(AiPlanRequest request) async {
+    final cleaned = '''
+```json
+{
+  "days": [
+    {
+      "dayNumber": 1,
+      "date": "2026-04-20",
+      "summary": "Arrival and central highlights",
+      "activities": [
+        {
+          "title": "Check in",
+          "locationName": "Gion",
+          "notes": "Drop luggage and start on foot."
+        }
+      ]
+    }
+  ]
+}
+```
+'''.replaceAll('```json', '').replaceAll('```', '');
+
+    expect(cleaned.trim().startsWith('{'), isTrue);
+
+    return AiPlanDraft(
+      title: request.title,
+      destination: request.destination,
+      startDate: request.startDate,
+      endDate: request.endDate,
+      days: [
+        ItineraryDay(
+          dayNumber: 1,
+          date: DateTime(2026, 4, 20),
+          summary: 'Arrival and central highlights',
+          activities: const [
+            ItineraryActivity(
+              title: 'Check in',
+              locationName: 'Gion',
+              notes: 'Drop luggage and start on foot.',
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }

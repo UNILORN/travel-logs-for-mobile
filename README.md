@@ -1,17 +1,74 @@
 # travel_logs_for_mobile
 
-A new Flutter project.
+Collaborative travel itinerary app built with Flutter, Firebase Authentication, Cloud Firestore, and Firebase AI Logic with Gemini.
 
-## Getting Started
+## Current foundation
 
-This project is a starting point for a Flutter application.
+- Google Sign-In only authentication
+- Firestore-backed itinerary storage and sharing
+- Owner / editor / viewer role model
+- Gemini-based itinerary draft generation
+- Explicit interfaces for future navigation scheduling and trip tracking
 
-A few resources to get you started if this is your first Flutter project:
+## Local setup
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+1. Install Flutter and the Firebase CLIs.
+2. Install project packages:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter pub get
+```
+
+3. Install Firebase tooling if needed:
+
+```bash
+npm install -g firebase-tools
+dart pub global activate flutterfire_cli
+```
+
+If the binaries are not on your `PATH`, use:
+
+```bash
+export PATH="$PATH:/home/unilorn/.local/bin:/home/unilorn/.pub-cache/bin"
+```
+
+4. Log into Firebase and connect this app:
+
+```bash
+firebase login
+flutterfire configure --project=<your-firebase-project-id>
+```
+
+5. Enable in the Firebase console:
+
+- Authentication with Google provider
+- Cloud Firestore
+- Firebase AI Logic
+
+6. Deploy backend config:
+
+```bash
+firebase deploy --only firestore
+```
+
+## Development commands
+
+```bash
+flutter analyze
+flutter test
+flutter run
+```
+
+## Firestore model
+
+- `users/{uid}`: app profile mirror of Firebase Auth
+- `itineraries/{itineraryId}`: trip overview, owner, member ids, role map
+- `itineraries/{itineraryId}/members/{uid}`: share metadata
+- `itineraries/{itineraryId}/days/{dayId}`: AI-generated daily plan
+
+## Important notes
+
+- Replace `lib/firebase_options.dart` placeholders with real output from `flutterfire configure`.
+- Add the generated `google-services.json` and `GoogleService-Info.plist`.
+- Android Google Sign-In requires SHA-1 / SHA-256 fingerprints configured in Firebase Auth.
+- App Check is not wired yet; add it before production rollout.

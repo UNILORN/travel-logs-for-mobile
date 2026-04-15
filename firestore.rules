@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function itineraryDoc(itineraryId) {
+      return get(/databases/$(database)/documents/itineraries/$(itineraryId));
+    }
+
+    function itineraryRole(data, uid) {
+      return data.memberRoles[uid];
+    }
+
+    function isMember(data) {
+      return isSignedIn() && request.auth.uid in data.memberIds;
+    }
+
+    function canEditItinerary(data) {
+      return isSignedIn() &&
+          (itineraryRole(data, request.auth.uid) == 'owner' ||
+              itineraryRole(data, request.auth.uid) == 'editor');
+    }
+
+    function roleMapUnchanged() {
+      return request.resource.data.memberIds == resource.data.memberIds &&
+          request.resource.data.memberRoles == resource.data.memberRoles;
+    }
+
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /itineraries/{itineraryId} {
+      allow create: if isSignedIn() &&
+          request.resource.data.ownerUid == request.auth.uid &&
+          request.resource.data.memberIds.hasAll([request.auth.uid]) &&
+          request.resource.data.memberRoles[request.auth.uid] == 'owner';
+
+      allow read: if isMember(resource.data);
+
+      allow update: if isMember(resource.data) && (
+          itineraryRole(resource.data, request.auth.uid) == 'owner' ||
+          (canEditItinerary(resource.data) && roleMapUnchanged())
+      );
+
+      allow delete: if isMember(resource.data) &&
+          itineraryRole(resource.data, request.auth.uid) == 'owner';
+
+      match /members/{memberId} {
+        allow read: if isMember(itineraryDoc(itineraryId).data);
+        allow create, update, delete: if isSignedIn() &&
+            itineraryRole(itineraryDoc(itineraryId).data, request.auth.uid) == 'owner';
+      }
+
+      match /days/{dayId} {
+        allow read: if isMember(itineraryDoc(itineraryId).data);
+        allow create, update, delete: if canEditItinerary(itineraryDoc(itineraryId).data);
+      }
+    }
+  }
+}
