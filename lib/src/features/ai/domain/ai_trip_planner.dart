@@ -29,6 +29,7 @@ class AiPlanDraft {
     required this.startDate,
     required this.endDate,
     required this.days,
+    required this.generatedJson,
   });
 
   final String title;
@@ -36,6 +37,7 @@ class AiPlanDraft {
   final DateTime startDate;
   final DateTime endDate;
   final List<ItineraryDay> days;
+  final Map<String, dynamic> generatedJson;
 }
 
 abstract class AiTripPlanner {

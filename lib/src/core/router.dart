@@ -8,8 +8,12 @@ import '../features/ai/presentation/ai_plan_composer_page.dart';
 import '../features/auth/presentation/sign_in_page.dart';
 import '../features/auth/presentation/splash_page.dart';
 import '../features/auth/providers.dart';
+import '../features/bookshelf/presentation/bookshelf_page.dart';
+import '../features/bookshelf/presentation/trip_record_detail_page.dart';
 import '../features/itineraries/presentation/itinerary_editor_page.dart';
 import '../features/itineraries/presentation/itinerary_list_page.dart';
+import '../features/navigation/presentation/navigation_page.dart';
+import '../features/settings/presentation/settings_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authRepository = ref.watch(authRepositoryProvider);
@@ -42,6 +46,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SignInPage(),
       ),
       GoRoute(
+        path: '/bookshelf',
+        builder: (context, state) => const BookshelfPage(),
+      ),
+      GoRoute(
+        path: '/bookshelf/:id',
+        builder: (context, state) {
+          return TripRecordDetailPage(recordId: state.pathParameters['id']!);
+        },
+      ),
+      GoRoute(
         path: '/itineraries',
         builder: (context, state) => const ItineraryListPage(),
       ),
@@ -56,8 +70,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: '/navigate',
+        builder: (context, state) => const NavigationPage(),
+      ),
+      GoRoute(
         path: '/ai/plan',
         builder: (context, state) => const AiPlanComposerPage(),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsPage(),
       ),
     ],
   );

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../firebase_options.dart';
+import '../core/localization/app_localizations.dart';
 import 'travel_logs_app.dart';
 
 final appBootstrapperProvider = Provider<Future<void> Function()>((ref) {
@@ -48,25 +49,26 @@ class _BootstrapGateState extends ConsumerState<BootstrapGate> {
 
         if (snapshot.hasError) {
           return MaterialApp(
-            home: Scaffold(
-              body: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Firebase configuration is incomplete.',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Run `flutterfire configure --project=<project-id>` and '
-                      'add generated native config files before launching the app.',
-                    ),
-                    const SizedBox(height: 12),
-                    Text(snapshot.error.toString()),
-                  ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.l10n.bootstrapErrorTitle,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(context.l10n.bootstrapErrorBody),
+                      const SizedBox(height: 12),
+                      Text(snapshot.error.toString()),
+                    ],
+                  ),
                 ),
               ),
             ),

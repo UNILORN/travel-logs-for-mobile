@@ -106,15 +106,48 @@ class FirestoreItineraryRepository implements ItineraryRepository {
   Future<String> createItineraryFromDraft({
     required AppUser owner,
     required AiPlanDraft draft,
-  }) {
-    return createItinerary(
-      owner: owner,
+  }) async {
+    final doc = _itineraries.doc();
+    final overviewDto = ItineraryDocumentDto.forCreate(
+      id: doc.id,
       title: draft.title,
       destination: draft.destination,
       startDate: draft.startDate,
       endDate: draft.endDate,
-      days: draft.days,
+      ownerUid: owner.uid,
+      memberIds: [owner.uid],
+      memberRoles: {owner.uid: ItineraryRole.owner.name},
     );
+    final batch = _firestore.batch();
+
+    batch.set(doc, overviewDto.toCreateDocument());
+    batch.set(
+      doc.collection('members').doc(owner.uid),
+      ItineraryMemberDto.fromDomain(
+        ItineraryMember(
+          uid: owner.uid,
+          email: owner.email,
+          displayName: owner.displayName,
+          role: ItineraryRole.owner,
+        ),
+      ).toDocument(),
+    );
+
+    for (final day in draft.days) {
+      final dayDto = ItineraryDayDto.fromDomain(day);
+      batch.set(doc.collection('days').doc('day-${day.dayNumber}'), dayDto.toDocument());
+    }
+
+    batch.set(doc.collection('ai_runs').doc(), {
+      'model': 'gemini-2.5-flash',
+      'status': 'saved',
+      'generatedJson': draft.generatedJson,
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+
+    await batch.commit();
+    return doc.id;
   }
 
   @override

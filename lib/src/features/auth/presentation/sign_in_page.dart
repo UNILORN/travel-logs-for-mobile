@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../providers.dart';
 
 class SignInPage extends ConsumerStatefulWidget {
@@ -15,6 +16,8 @@ class _SignInPageState extends ConsumerState<SignInPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -24,20 +27,21 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             children: [
               const Spacer(),
               Text(
-                'Travel Logs',
+                l10n.appTitle,
                 style: Theme.of(context).textTheme.displaySmall,
               ),
               const SizedBox(height: 12),
               Text(
-                'Plan trips with Gemini, store them in Firestore, and collaborate '
-                'through role-based sharing.',
+                l10n.signInDescription,
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
               const SizedBox(height: 24),
               FilledButton.icon(
                 onPressed: _isSubmitting ? null : _signIn,
                 icon: const Icon(Icons.login),
-                label: Text(_isSubmitting ? 'Signing in...' : 'Sign in with Google'),
+                label: Text(
+                  _isSubmitting ? l10n.signingIn : l10n.signInWithGoogle,
+                ),
               ),
               const Spacer(),
             ],
@@ -60,7 +64,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
+        SnackBar(content: Text(context.l10n.userFacingError(error))),
       );
     } finally {
       if (mounted) {

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/presentation/app_bottom_navigation.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../auth/providers.dart';
 import '../providers.dart';
 
@@ -10,19 +12,23 @@ class ItineraryListPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final itineraries = ref.watch(userItinerariesProvider);
     final user = ref.watch(authStateProvider).asData?.value;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My itineraries'),
+        title: Text(l10n.tripsTitle),
         actions: [
           IconButton(
-            tooltip: 'Sign out',
-            onPressed: () => ref.read(authRepositoryProvider).signOut(),
-            icon: const Icon(Icons.logout),
+            tooltip: l10n.settingsTitle,
+            onPressed: () => context.go('/settings'),
+            icon: const Icon(Icons.settings_outlined),
           ),
         ],
+      ),
+      bottomNavigationBar: const AppBottomNavigation(
+        currentTab: AppTab.itineraries,
       ),
       floatingActionButton: Column(
         mainAxisSize: MainAxisSize.min,
@@ -31,14 +37,14 @@ class ItineraryListPage extends ConsumerWidget {
             heroTag: 'ai',
             onPressed: () => context.push('/ai/plan'),
             icon: const Icon(Icons.auto_awesome),
-            label: const Text('AI plan'),
+            label: Text(l10n.aiPlan),
           ),
           const SizedBox(height: 12),
           FloatingActionButton.extended(
             heroTag: 'new',
             onPressed: () => context.push('/itineraries/new'),
             icon: const Icon(Icons.add),
-            label: const Text('New itinerary'),
+            label: Text(l10n.newItinerary),
           ),
         ],
       ),
@@ -63,12 +69,10 @@ class ItineraryListPage extends ConsumerWidget {
             itineraries.when(
               data: (items) {
                 if (items.isEmpty) {
-                  return const Card(
+                  return Card(
                     child: Padding(
-                      padding: EdgeInsets.all(20),
-                      child: Text(
-                        'No itineraries yet. Create one manually or let Gemini draft the first trip.',
-                      ),
+                      padding: const EdgeInsets.all(20),
+                      child: Text(l10n.noItineraries),
                     ),
                   );
                 }
@@ -81,14 +85,13 @@ class ItineraryListPage extends ConsumerWidget {
                             title: Text(itinerary.title),
                             subtitle: Text(
                               '${itinerary.destination}\n'
-                              '${_dateLabel(itinerary.startDate)} - ${_dateLabel(itinerary.endDate)}',
+                              '${l10n.dateLabel(itinerary.startDate)} - ${l10n.dateLabel(itinerary.endDate)}',
                             ),
                             isThreeLine: true,
                             trailing: itinerary.canEdit(user?.uid ?? '')
                                 ? const Icon(Icons.edit)
                                 : const Icon(Icons.remove_red_eye),
-                            onTap: () =>
-                                context.push('/itineraries/${itinerary.id}'),
+                            onTap: () => context.push('/itineraries/${itinerary.id}'),
                           ),
                         ),
                       )
@@ -98,7 +101,7 @@ class ItineraryListPage extends ConsumerWidget {
               error: (error, stackTrace) => Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(error.toString()),
+                  child: Text(l10n.userFacingError(error)),
                 ),
               ),
               loading: () => const Padding(
@@ -110,11 +113,5 @@ class ItineraryListPage extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  static String _dateLabel(DateTime date) {
-    final month = date.month.toString().padLeft(2, '0');
-    final day = date.day.toString().padLeft(2, '0');
-    return '${date.year}-$month-$day';
   }
 }

@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../auth/providers.dart';
 import '../../itineraries/providers.dart';
 import '../domain/ai_trip_planner.dart';
@@ -30,16 +33,28 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
   @override
   void initState() {
     super.initState();
-    _titleController = TextEditingController(text: 'Spring city break');
-    _destinationController = TextEditingController(text: 'Kyoto');
-    _travelStyleController = TextEditingController(
-      text: 'Walkable, local food, moderate pace',
-    );
-    _companionsController = TextEditingController(text: '2 adults');
-    _budgetController = TextEditingController(text: 'mid-range');
-    _notesController = TextEditingController(
-      text: 'Prefer scenic routes, coffee breaks, and one special dinner.',
-    );
+    _titleController = TextEditingController();
+    _destinationController = TextEditingController();
+    _travelStyleController = TextEditingController();
+    _companionsController = TextEditingController();
+    _budgetController = TextEditingController();
+    _notesController = TextEditingController();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_titleController.text.isNotEmpty) {
+      return;
+    }
+
+    final l10n = context.l10n;
+    _titleController.text = l10n.defaultTravelTitle;
+    _destinationController.text = l10n.defaultDestination;
+    _travelStyleController.text = l10n.defaultTravelStyle;
+    _companionsController.text = l10n.defaultCompanions;
+    _budgetController.text = l10n.defaultBudget;
+    _notesController.text = l10n.defaultNotes;
   }
 
   @override
@@ -55,19 +70,22 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final draft = _draft;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('AI itinerary draft')),
+      appBar: AppBar(title: Text(l10n.aiDraftTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           TextField(
             controller: _titleController,
-            decoration: const InputDecoration(labelText: 'Trip title'),
+            decoration: InputDecoration(labelText: l10n.tripTitleLabel),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _destinationController,
-            decoration: const InputDecoration(labelText: 'Destination'),
+            decoration: InputDecoration(labelText: l10n.destinationLabel),
           ),
           const SizedBox(height: 12),
           Row(
@@ -75,14 +93,14 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => _pickDate(isStart: true),
-                  child: Text('Start: ${_dateLabel(_startDate)}'),
+                  child: Text(l10n.startDateButton(l10n.dateLabel(_startDate))),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => _pickDate(isStart: false),
-                  child: Text('End: ${_dateLabel(_endDate)}'),
+                  child: Text(l10n.endDateButton(l10n.dateLabel(_endDate))),
                 ),
               ),
             ],
@@ -90,39 +108,39 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
           const SizedBox(height: 12),
           TextField(
             controller: _travelStyleController,
-            decoration: const InputDecoration(labelText: 'Travel style'),
+            decoration: InputDecoration(labelText: l10n.travelStyleLabel),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _companionsController,
-            decoration: const InputDecoration(labelText: 'Companions'),
+            decoration: InputDecoration(labelText: l10n.companionsLabel),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _budgetController,
-            decoration: const InputDecoration(labelText: 'Budget level'),
+            decoration: InputDecoration(labelText: l10n.budgetLevelLabel),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _notesController,
             minLines: 3,
             maxLines: 5,
-            decoration: const InputDecoration(labelText: 'Notes and preferences'),
+            decoration: InputDecoration(labelText: l10n.notesLabel),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: _isGenerating ? null : _generate,
             icon: const Icon(Icons.auto_awesome),
-            label: Text(_isGenerating ? 'Generating...' : 'Generate draft'),
+            label: Text(_isGenerating ? l10n.generating : l10n.generateDraft),
           ),
-          const SizedBox(height: 24),
-          if (_draft != null) ...[
-            Text('Preview', style: Theme.of(context).textTheme.titleLarge),
+          if (draft != null) ...[
+            const SizedBox(height: 24),
+            Text(l10n.preview, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
-            ..._draft!.days.map(
+            ...draft.days.map(
               (day) => Card(
                 child: ExpansionTile(
-                  title: Text('Day ${day.dayNumber} • ${_dateLabel(day.date)}'),
+                  title: Text(l10n.dayLabel(day.dayNumber, l10n.dateLabel(day.date))),
                   subtitle: Text(day.summary),
                   children: day.activities
                       .map(
@@ -138,10 +156,22 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
                 ),
               ),
             ),
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  const JsonEncoder.withIndent('  ').convert(draft.generatedJson),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontFamily: 'monospace',
+                      ),
+                ),
+              ),
+            ),
             const SizedBox(height: 16),
             FilledButton.tonal(
               onPressed: _isSaving ? null : _saveDraft,
-              child: Text(_isSaving ? 'Saving...' : 'Save itinerary'),
+              child: Text(_isSaving ? l10n.saving : l10n.saveItinerary),
             ),
           ],
         ],
@@ -175,10 +205,11 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
   }
 
   Future<void> _generate() async {
+    final l10n = context.l10n;
     final title = _titleController.text.trim();
     final destination = _destinationController.text.trim();
     if (title.isEmpty || destination.isEmpty) {
-      _showMessage('Title and destination are required.');
+      _showMessage(l10n.titleAndDestinationRequired);
       return;
     }
 
@@ -206,7 +237,7 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
         });
       }
     } catch (error) {
-      _showMessage(error.toString());
+      _showMessage(l10n.userFacingError(error));
     } finally {
       if (mounted) {
         setState(() {
@@ -217,6 +248,7 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
   }
 
   Future<void> _saveDraft() async {
+    final l10n = context.l10n;
     final draft = _draft;
     if (draft == null) {
       return;
@@ -224,7 +256,7 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
 
     final owner = ref.read(authRepositoryProvider).currentUser;
     if (owner == null) {
-      _showMessage('You must be signed in to save an itinerary.');
+      _showMessage(l10n.signInRequiredToSaveItinerary);
       return;
     }
 
@@ -244,7 +276,7 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
       ref.invalidate(userItinerariesProvider);
       context.go('/itineraries/$itineraryId');
     } catch (error) {
-      _showMessage(error.toString());
+      _showMessage(l10n.userFacingError(error));
     } finally {
       if (mounted) {
         setState(() {
@@ -256,11 +288,5 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  static String _dateLabel(DateTime date) {
-    final month = date.month.toString().padLeft(2, '0');
-    final day = date.day.toString().padLeft(2, '0');
-    return '${date.year}-$month-$day';
   }
 }

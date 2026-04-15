@@ -34,6 +34,7 @@ class FirebaseAiTripPlanner implements AiTripPlanner {
       startDate: request.startDate,
       endDate: request.endDate,
       days: _parseDays(parsed['days'] as List<dynamic>? ?? const []),
+      generatedJson: parsed,
     );
   }
 

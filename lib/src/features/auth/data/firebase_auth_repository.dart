@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'dto/user_directory_entry_dto.dart';
@@ -39,7 +40,7 @@ class FirebaseAuthRepository implements AuthRepository {
       }
 
       final appUser = _toAppUser(user);
-      await _upsertUserProfile(appUser);
+      await _syncUserProfile(user, appUser);
       return appUser;
     });
   }
@@ -62,6 +63,7 @@ class FirebaseAuthRepository implements AuthRepository {
     }
 
     final appUser = _toAppUser(firebaseUser);
+    await _syncUserProfile(firebaseUser, appUser);
     return appUser;
   }
 
@@ -87,6 +89,31 @@ class FirebaseAuthRepository implements AuthRepository {
       displayName: user.displayName ?? 'Traveler',
       photoUrl: user.photoURL,
     );
+  }
+
+  Future<void> _syncUserProfile(User firebaseUser, AppUser user) async {
+    try {
+      await _upsertUserProfile(user);
+    } on FirebaseException catch (error) {
+      if (error.code != 'permission-denied') {
+        rethrow;
+      }
+
+      await firebaseUser.getIdToken(true);
+
+      try {
+        await _upsertUserProfile(user);
+      } on FirebaseException catch (retryError) {
+        if (retryError.code != 'permission-denied') {
+          rethrow;
+        }
+
+        debugPrint(
+          'Skipping profile sync for ${user.uid} because Firestore denied access. '
+          'Check deployed rules for /users/{uid} and /user_directory/{uid}.',
+        );
+      }
+    }
   }
 
   Future<void> _upsertUserProfile(AppUser user) {
