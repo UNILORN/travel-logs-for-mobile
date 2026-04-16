@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../auth/providers.dart';
-import '../bookshelf/domain/trip_record_models.dart';
-import '../bookshelf/providers.dart';
 import '../itineraries/domain/itinerary_models.dart';
+import '../records/domain/trip_record_models.dart';
+import '../records/providers.dart';
 import 'domain/tracking_models.dart';
 
 final trackingSessionControllerProvider =

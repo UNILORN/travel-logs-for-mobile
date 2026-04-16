@@ -444,11 +444,9 @@ class _ReportTab extends ConsumerWidget {
               ref
                   .read(sourceTripControllerProvider.notifier)
                   .archiveTrip(trip.id);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Trip archived in the source bookshelf.'),
-                ),
-              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(const SnackBar(content: Text('Trip archived.')));
             },
             icon: const Icon(Icons.archive_outlined),
             label: const Text('Archive trip'),

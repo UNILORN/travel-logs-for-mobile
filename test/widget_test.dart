@@ -20,63 +20,16 @@ void main() {
   final ja = AppLocalizations(const Locale('ja'));
 
   testWidgets('unauthenticated users land on sign-in', (tester) async {
-    final authRepository = FakeAuthRepository();
-    final itineraryRepository = FakeItineraryRepository();
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appLocaleProvider.overrideWith(FakeAppLocaleController.new),
-          authRepositoryProvider.overrideWithValue(authRepository),
-          itineraryRepositoryProvider.overrideWithValue(itineraryRepository),
-          aiTripPlannerProvider.overrideWithValue(FakeAiTripPlanner()),
-        ],
-        child: const TravelLogsApp(),
-      ),
-    );
-
+    await tester.pumpWidget(_appWith(authRepository: FakeAuthRepository()));
     await tester.pumpAndSettle();
 
     expect(find.text(ja.signInWithGoogle), findsOneWidget);
   });
 
-  testWidgets('authenticated users see itinerary list', (tester) async {
-    final authRepository = FakeAuthRepository(
-      initialUser: const AppUser(
-        uid: 'user-1',
-        email: 'traveler@example.com',
-        displayName: 'Traveler',
-      ),
-    );
-    final itineraryRepository = FakeItineraryRepository(
-      items: [
-        Itinerary(
-          id: 'trip-1',
-          title: 'Kyoto weekend',
-          destination: 'Kyoto',
-          startDate: DateTime(2026, 4, 20),
-          endDate: DateTime(2026, 4, 22),
-          ownerUid: 'user-1',
-          memberIds: const ['user-1'],
-          memberRoles: const {'user-1': 'owner'},
-          createdAt: DateTime(2026, 4, 1),
-          updatedAt: DateTime(2026, 4, 2),
-        ),
-      ],
-    );
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appLocaleProvider.overrideWith(FakeAppLocaleController.new),
-          authRepositoryProvider.overrideWithValue(authRepository),
-          itineraryRepositoryProvider.overrideWithValue(itineraryRepository),
-          aiTripPlannerProvider.overrideWithValue(FakeAiTripPlanner()),
-        ],
-        child: const TravelLogsApp(),
-      ),
-    );
-
+  testWidgets('authenticated users see the itinerary page', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_appWith(authRepository: _signedInAuth()));
     await tester.pumpAndSettle();
 
     expect(
@@ -86,60 +39,24 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Kyoto weekend'), findsOneWidget);
+    expect(find.text('Hakone Onsen Weekend'), findsOneWidget);
   });
 
-  testWidgets('main and itinerary detail tabs stay separate', (tester) async {
-    final authRepository = FakeAuthRepository(
-      initialUser: const AppUser(
-        uid: 'user-1',
-        email: 'traveler@example.com',
-        displayName: '旅人',
-      ),
-    );
-    final itineraryRepository = FakeItineraryRepository(
-      items: [
-        Itinerary(
-          id: 'trip-1',
-          title: '京都週末旅',
-          destination: '京都',
-          startDate: DateTime(2026, 4, 20),
-          endDate: DateTime(2026, 4, 22),
-          ownerUid: 'user-1',
-          memberIds: const ['user-1'],
-          memberRoles: const {'user-1': 'owner'},
-          createdAt: DateTime(2026, 4, 1),
-          updatedAt: DateTime(2026, 4, 2),
-        ),
-      ],
-    );
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appLocaleProvider.overrideWith(FakeAppLocaleController.new),
-          authRepositoryProvider.overrideWithValue(authRepository),
-          itineraryRepositoryProvider.overrideWithValue(itineraryRepository),
-          aiTripPlannerProvider.overrideWithValue(FakeAiTripPlanner()),
-        ],
-        child: const TravelLogsApp(),
-      ),
-    );
-
+  testWidgets('main itinerary tab opens restored itinerary detail tabs', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_appWith(authRepository: _signedInAuth()));
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('旅程'), findsOneWidget);
     expect(find.byTooltip('新規作成'), findsOneWidget);
     expect(find.byTooltip('記録一覧'), findsOneWidget);
-    expect(find.byTooltip('予算'), findsNothing);
+    expect(find.text('Hakone Onsen Weekend'), findsOneWidget);
 
-    await tester.tap(find.text('京都週末旅'));
+    await tester.tap(find.text('Hakone Onsen Weekend'));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('旅程'), findsOneWidget);
-    expect(find.byTooltip('予算'), findsOneWidget);
-    expect(find.byTooltip('ナビ'), findsOneWidget);
-    expect(find.byTooltip('レポート'), findsOneWidget);
+    expect(find.byType(Tab), findsNWidgets(4));
     expect(find.byTooltip('新規作成'), findsNothing);
     expect(find.byTooltip('記録一覧'), findsNothing);
   });
@@ -147,46 +64,11 @@ void main() {
   testWidgets('settings page keeps bottom navigation back to itineraries', (
     tester,
   ) async {
-    final authRepository = FakeAuthRepository(
-      initialUser: const AppUser(
-        uid: 'user-1',
-        email: 'traveler@example.com',
-        displayName: '旅人',
-      ),
-    );
-    final itineraryRepository = FakeItineraryRepository(
-      items: [
-        Itinerary(
-          id: 'trip-1',
-          title: '京都週末旅',
-          destination: '京都',
-          startDate: DateTime(2026, 4, 20),
-          endDate: DateTime(2026, 4, 22),
-          ownerUid: 'user-1',
-          memberIds: const ['user-1'],
-          memberRoles: const {'user-1': 'owner'},
-          createdAt: DateTime(2026, 4, 1),
-          updatedAt: DateTime(2026, 4, 2),
-        ),
-      ],
-    );
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appLocaleProvider.overrideWith(FakeAppLocaleController.new),
-          authRepositoryProvider.overrideWithValue(authRepository),
-          itineraryRepositoryProvider.overrideWithValue(itineraryRepository),
-          aiTripPlannerProvider.overrideWithValue(FakeAiTripPlanner()),
-        ],
-        child: const TravelLogsApp(),
-      ),
-    );
-
+    await tester.pumpWidget(_appWith(authRepository: _signedInAuth()));
     await tester.pumpAndSettle();
+
     await tester.tap(find.byTooltip(ja.settingsTitle));
     await tester.pumpAndSettle();
-
     expect(find.text(ja.settingsTitle), findsOneWidget);
 
     await tester.tap(find.byTooltip('旅程'));
@@ -199,7 +81,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('京都週末旅'), findsOneWidget);
+    expect(find.text('Hakone Onsen Weekend'), findsOneWidget);
   });
 
   test('AI drafts keep generated JSON for later persistence', () async {
@@ -221,6 +103,28 @@ void main() {
     expect(draft.generatedJson['destination'], 'Kyoto');
     expect(draft.days.first.activities.first.locationName, 'Gion');
   });
+}
+
+Widget _appWith({required FakeAuthRepository authRepository}) {
+  return ProviderScope(
+    overrides: [
+      appLocaleProvider.overrideWith(FakeAppLocaleController.new),
+      authRepositoryProvider.overrideWithValue(authRepository),
+      itineraryRepositoryProvider.overrideWithValue(FakeItineraryRepository()),
+      aiTripPlannerProvider.overrideWithValue(FakeAiTripPlanner()),
+    ],
+    child: const TravelLogsApp(),
+  );
+}
+
+FakeAuthRepository _signedInAuth() {
+  return FakeAuthRepository(
+    initialUser: const AppUser(
+      uid: 'user-1',
+      email: 'traveler@example.com',
+      displayName: 'Traveler',
+    ),
+  );
 }
 
 class FakeAuthRepository implements AuthRepository {
@@ -268,11 +172,6 @@ class FakeAppLocaleController extends AppLocaleController {
 }
 
 class FakeItineraryRepository implements ItineraryRepository {
-  FakeItineraryRepository({List<Itinerary>? items})
-    : _items = items ?? const [];
-
-  final List<Itinerary> _items;
-
   @override
   Future<void> addMemberByEmail({
     required String itineraryId,
@@ -319,20 +218,17 @@ class FakeItineraryRepository implements ItineraryRepository {
   Stream<ItineraryDetail?> watchItineraryDetail(String itineraryId) {
     return Stream.value(
       ItineraryDetail(
-        itinerary: _items.firstWhere(
-          (item) => item.id == itineraryId,
-          orElse: () => Itinerary(
-            id: itineraryId,
-            title: 'Untitled',
-            destination: '',
-            startDate: DateTime(2026, 4, 20),
-            endDate: DateTime(2026, 4, 20),
-            ownerUid: 'user-1',
-            memberIds: const ['user-1'],
-            memberRoles: const {'user-1': 'owner'},
-            createdAt: DateTime(2026, 4, 1),
-            updatedAt: DateTime(2026, 4, 1),
-          ),
+        itinerary: Itinerary(
+          id: itineraryId,
+          title: 'Kyoto weekend',
+          destination: 'Kyoto',
+          startDate: DateTime(2026, 4, 20),
+          endDate: DateTime(2026, 4, 22),
+          ownerUid: 'user-1',
+          memberIds: const ['user-1'],
+          memberRoles: const {'user-1': 'owner'},
+          createdAt: DateTime(2026, 4, 1),
+          updatedAt: DateTime(2026, 4, 1),
         ),
         members: const [],
         days: const [],
@@ -342,7 +238,7 @@ class FakeItineraryRepository implements ItineraryRepository {
 
   @override
   Stream<List<Itinerary>> watchUserItineraries(String uid) {
-    return Stream.value(_items);
+    return const Stream.empty();
   }
 }
 

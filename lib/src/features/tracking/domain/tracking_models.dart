@@ -1,4 +1,4 @@
-import '../../bookshelf/domain/trip_record_models.dart';
+import '../../records/domain/trip_record_models.dart';
 
 enum TrackingStatus { idle, running, stopped, saving, error }
 

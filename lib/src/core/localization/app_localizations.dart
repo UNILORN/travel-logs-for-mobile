@@ -28,7 +28,6 @@ class AppLocalizations {
   bool get isJapanese => locale.languageCode == 'ja';
 
   String get appTitle => isJapanese ? '旅ログ' : 'Travel Logs';
-  String get tabBookshelf => isJapanese ? '旅程' : 'Itinerary';
   String get tabTrips => isJapanese ? '旅程' : 'Trips';
   String get tabNavigate => isJapanese ? '記録' : 'Record';
   String get tabSettings => isJapanese ? '設定' : 'Settings';
@@ -43,7 +42,6 @@ class AppLocalizations {
   String get signInDescription => isJapanese
       ? 'Geminiで旅程を作成し、Firestoreに保存し、移動ログや旅行記録をアカウントにひも付けて管理できます。'
       : 'Plan trips with Gemini, store them in Firestore, keep saved travel records, and run mobile tracking sessions tied to your account.';
-  String get bookshelfTitle => isJapanese ? '旅程' : 'Itinerary';
   String get savedTravelRecords =>
       isJapanese ? '保存済みの旅行記録' : 'Saved travel records';
   String get signInToKeepRecords => isJapanese

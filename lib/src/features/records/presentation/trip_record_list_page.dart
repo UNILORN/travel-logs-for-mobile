@@ -91,7 +91,7 @@ class _RecordFeedCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       margin: EdgeInsets.zero,
       child: InkWell(
-        onTap: () => context.push('/bookshelf/${record.id}'),
+        onTap: () => context.push('/records/${record.id}'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

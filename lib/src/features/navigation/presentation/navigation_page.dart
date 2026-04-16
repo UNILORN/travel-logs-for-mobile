@@ -62,7 +62,7 @@ class _NavigationPageState extends ConsumerState<NavigationPage> {
           context,
         ).showSnackBar(SnackBar(content: Text(l10n.trackingSessionSaved)));
         ref.read(trackingSessionControllerProvider.notifier).clearSavedRecord();
-        context.push('/bookshelf/$recordId');
+        context.push('/records/$recordId');
       }
     });
 
