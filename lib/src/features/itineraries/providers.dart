@@ -18,9 +18,10 @@ final userItinerariesProvider = StreamProvider<List<Itinerary>>((ref) {
   return ref.watch(itineraryRepositoryProvider).watchUserItineraries(user.uid);
 });
 
-final itineraryDetailProvider =
-    StreamProvider.family<ItineraryDetail?, String>((ref, itineraryId) {
-      return ref
-          .watch(itineraryRepositoryProvider)
-          .watchItineraryDetail(itineraryId);
-    });
+final itineraryDetailProvider = StreamProvider.family<ItineraryDetail?, String>(
+  (ref, itineraryId) {
+    return ref
+        .watch(itineraryRepositoryProvider)
+        .watchItineraryDetail(itineraryId);
+  },
+);

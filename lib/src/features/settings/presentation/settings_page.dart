@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/presentation/main_bottom_navigation.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../auth/providers.dart';
@@ -16,6 +17,9 @@ class SettingsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
+      bottomNavigationBar: const MainBottomNavigation(
+        currentTab: MainTab.itineraries,
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

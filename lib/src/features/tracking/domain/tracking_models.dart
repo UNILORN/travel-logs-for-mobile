@@ -104,7 +104,9 @@ class TrackingSessionState {
       points: points ?? this.points,
       distanceMeters: distanceMeters ?? this.distanceMeters,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
-      savedRecordId: clearSavedRecord ? null : savedRecordId ?? this.savedRecordId,
+      savedRecordId: clearSavedRecord
+          ? null
+          : savedRecordId ?? this.savedRecordId,
     );
   }
 

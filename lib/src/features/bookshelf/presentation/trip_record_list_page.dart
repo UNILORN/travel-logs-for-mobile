@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/presentation/app_bottom_navigation.dart';
+import '../../../app/presentation/main_bottom_navigation.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../domain/trip_record_models.dart';
 import '../providers.dart';
@@ -16,10 +16,11 @@ class TripRecordListPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final records = ref.watch(userTripRecordsProvider);
+    final isJapanese = Localizations.localeOf(context).languageCode == 'ja';
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.navigateTitle),
+        title: Text(isJapanese ? '記録一覧' : 'Records'),
         actions: [
           IconButton(
             onPressed: () => context.go('/settings'),
@@ -28,8 +29,8 @@ class TripRecordListPage extends ConsumerWidget {
           ),
         ],
       ),
-      bottomNavigationBar: const AppBottomNavigation(
-        currentTab: AppTab.records,
+      bottomNavigationBar: const MainBottomNavigation(
+        currentTab: MainTab.records,
       ),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(userTripRecordsProvider),

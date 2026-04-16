@@ -79,8 +79,127 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text(ja.tripsTitle), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text(ja.tripsTitle),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Kyoto weekend'), findsOneWidget);
+  });
+
+  testWidgets('main and itinerary detail tabs stay separate', (tester) async {
+    final authRepository = FakeAuthRepository(
+      initialUser: const AppUser(
+        uid: 'user-1',
+        email: 'traveler@example.com',
+        displayName: '旅人',
+      ),
+    );
+    final itineraryRepository = FakeItineraryRepository(
+      items: [
+        Itinerary(
+          id: 'trip-1',
+          title: '京都週末旅',
+          destination: '京都',
+          startDate: DateTime(2026, 4, 20),
+          endDate: DateTime(2026, 4, 22),
+          ownerUid: 'user-1',
+          memberIds: const ['user-1'],
+          memberRoles: const {'user-1': 'owner'},
+          createdAt: DateTime(2026, 4, 1),
+          updatedAt: DateTime(2026, 4, 2),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appLocaleProvider.overrideWith(FakeAppLocaleController.new),
+          authRepositoryProvider.overrideWithValue(authRepository),
+          itineraryRepositoryProvider.overrideWithValue(itineraryRepository),
+          aiTripPlannerProvider.overrideWithValue(FakeAiTripPlanner()),
+        ],
+        child: const TravelLogsApp(),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('旅程'), findsOneWidget);
+    expect(find.byTooltip('新規作成'), findsOneWidget);
+    expect(find.byTooltip('記録一覧'), findsOneWidget);
+    expect(find.byTooltip('予算'), findsNothing);
+
+    await tester.tap(find.text('京都週末旅'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('旅程'), findsOneWidget);
+    expect(find.byTooltip('予算'), findsOneWidget);
+    expect(find.byTooltip('ナビ'), findsOneWidget);
+    expect(find.byTooltip('レポート'), findsOneWidget);
+    expect(find.byTooltip('新規作成'), findsNothing);
+    expect(find.byTooltip('記録一覧'), findsNothing);
+  });
+
+  testWidgets('settings page keeps bottom navigation back to itineraries', (
+    tester,
+  ) async {
+    final authRepository = FakeAuthRepository(
+      initialUser: const AppUser(
+        uid: 'user-1',
+        email: 'traveler@example.com',
+        displayName: '旅人',
+      ),
+    );
+    final itineraryRepository = FakeItineraryRepository(
+      items: [
+        Itinerary(
+          id: 'trip-1',
+          title: '京都週末旅',
+          destination: '京都',
+          startDate: DateTime(2026, 4, 20),
+          endDate: DateTime(2026, 4, 22),
+          ownerUid: 'user-1',
+          memberIds: const ['user-1'],
+          memberRoles: const {'user-1': 'owner'},
+          createdAt: DateTime(2026, 4, 1),
+          updatedAt: DateTime(2026, 4, 2),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appLocaleProvider.overrideWith(FakeAppLocaleController.new),
+          authRepositoryProvider.overrideWithValue(authRepository),
+          itineraryRepositoryProvider.overrideWithValue(itineraryRepository),
+          aiTripPlannerProvider.overrideWithValue(FakeAiTripPlanner()),
+        ],
+        child: const TravelLogsApp(),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(ja.settingsTitle));
+    await tester.pumpAndSettle();
+
+    expect(find.text(ja.settingsTitle), findsOneWidget);
+
+    await tester.tap(find.byTooltip('旅程'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text(ja.tripsTitle),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('京都週末旅'), findsOneWidget);
   });
 
   test('AI drafts keep generated JSON for later persistence', () async {
@@ -149,7 +268,8 @@ class FakeAppLocaleController extends AppLocaleController {
 }
 
 class FakeItineraryRepository implements ItineraryRepository {
-  FakeItineraryRepository({List<Itinerary>? items}) : _items = items ?? const [];
+  FakeItineraryRepository({List<Itinerary>? items})
+    : _items = items ?? const [];
 
   final List<Itinerary> _items;
 

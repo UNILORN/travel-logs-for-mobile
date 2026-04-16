@@ -23,14 +23,13 @@ class ItineraryDayDto {
       dayNumber: data['dayNumber'] as int? ?? 1,
       date: _timestampToDateTime(data['date']),
       summary: data['summary'] as String? ?? '',
-      activities:
-          (data['activities'] as List<dynamic>? ?? const [])
-              .map(
-                (raw) => ItineraryActivityDto.fromMap(
-                  Map<String, dynamic>.from(raw as Map),
-                ),
-              )
-              .toList(),
+      activities: (data['activities'] as List<dynamic>? ?? const [])
+          .map(
+            (raw) => ItineraryActivityDto.fromMap(
+              Map<String, dynamic>.from(raw as Map),
+            ),
+          )
+          .toList(),
     );
   }
 

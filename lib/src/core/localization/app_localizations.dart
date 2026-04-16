@@ -181,6 +181,34 @@ class AppLocalizations {
   String get defaultNotes => isJapanese
       ? '景色の良いルート、コーヒーブレイク、特別な夕食を1回入れたいです。'
       : 'Prefer scenic routes, coffee breaks, and one special dinner.';
+  String get createTripTitle =>
+      isJapanese ? '旅の始まりを選ぶ' : 'Choose how the trip begins';
+  String get createTripHeroDescription => isJapanese
+      ? 'AI、JSON、手動作成、行動記録から次のアクションをすばやく開始できます。'
+      : 'Start from AI, JSON, manual setup, or a live action log.';
+  String get createTripWithAi =>
+      isJapanese ? '新しい旅程をAIで作成' : 'Create a new itinerary with AI';
+  String get createTripWithAiDescription => isJapanese
+      ? '目的地や好みを入力して、日別プランの下書きを生成します。'
+      : 'Generate a day-by-day draft from your destination and preferences.';
+  String get importTripFromJson =>
+      isJapanese ? '新しい旅程をJSONからインポート' : 'Import a new itinerary from JSON';
+  String get importTripFromJsonDescription => isJapanese
+      ? '外部で作成した旅程データを貼り付けて保存します。'
+      : 'Paste itinerary data from another tool and save it here.';
+  String get createTripManually =>
+      isJapanese ? '新しい旅程を手動で作成' : 'Create a new itinerary manually';
+  String get createTripManuallyDescription => isJapanese
+      ? 'タイトル、行き先、日程からシンプルに作成します。'
+      : 'Start with title, destination, and travel dates.';
+  String get recordAction => isJapanese ? '行動を記録する' : 'Record an action';
+  String get recordActionDescription => isJapanese
+      ? '移動中の位置情報を使って、旅のログを保存します。'
+      : 'Capture a movement log while you are on the road.';
+  String get importJsonGuide => isJapanese
+      ? 'title、destination、startDate、endDate、days を含むJSONを貼り付けてください。日付は ISO-8601 形式に対応しています。'
+      : 'Paste JSON with title, destination, startDate, endDate, and days. ISO-8601 dates are supported.';
+  String get importJsonInputLabel => isJapanese ? '旅程JSON' : 'Itinerary JSON';
 
   String statusLabel(String statusName) {
     switch (statusName) {

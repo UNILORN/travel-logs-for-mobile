@@ -55,13 +55,17 @@ class TripRecordDetailPage extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      ...session.points.take(10).map(
+                      ...session.points
+                          .take(10)
+                          .map(
                             (point) => ListTile(
                               dense: true,
                               title: Text(
                                 '${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)}',
                               ),
-                              subtitle: Text(l10n.dateTimeLabel(point.timestamp)),
+                              subtitle: Text(
+                                l10n.dateTimeLabel(point.timestamp),
+                              ),
                             ),
                           ),
                       if (session.points.length > 10)

@@ -52,20 +52,21 @@ class TrackingSessionController extends Notifier<TrackingSessionState> {
         distanceMeters: 0,
       );
 
-      _positionSubscription = Geolocator.getPositionStream(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.bestForNavigation,
-          distanceFilter: 10,
-        ),
-      ).listen(
-        _appendPosition,
-        onError: (Object error, StackTrace stackTrace) {
-          state = state.copyWith(
-            status: TrackingStatus.error,
-            errorMessage: error.toString(),
+      _positionSubscription =
+          Geolocator.getPositionStream(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.bestForNavigation,
+              distanceFilter: 10,
+            ),
+          ).listen(
+            _appendPosition,
+            onError: (Object error, StackTrace stackTrace) {
+              state = state.copyWith(
+                status: TrackingStatus.error,
+                errorMessage: error.toString(),
+              );
+            },
           );
-        },
-      );
 
       final current = await Geolocator.getCurrentPosition();
       _appendPosition(current);
@@ -108,7 +109,9 @@ class TrackingSessionController extends Notifier<TrackingSessionState> {
     state = state.copyWith(status: TrackingStatus.saving, clearError: true);
 
     try {
-      final recordId = await ref.read(tripRecordRepositoryProvider).saveTrackedSession(
+      final recordId = await ref
+          .read(tripRecordRepositoryProvider)
+          .saveTrackedSession(
             user: user,
             itinerary: itinerary,
             session: completed,

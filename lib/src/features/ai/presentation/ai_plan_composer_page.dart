@@ -140,7 +140,9 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
             ...draft.days.map(
               (day) => Card(
                 child: ExpansionTile(
-                  title: Text(l10n.dayLabel(day.dayNumber, l10n.dateLabel(day.date))),
+                  title: Text(
+                    l10n.dayLabel(day.dayNumber, l10n.dateLabel(day.date)),
+                  ),
                   subtitle: Text(day.summary),
                   children: day.activities
                       .map(
@@ -161,10 +163,12 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  const JsonEncoder.withIndent('  ').convert(draft.generatedJson),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontFamily: 'monospace',
-                      ),
+                  const JsonEncoder.withIndent(
+                    '  ',
+                  ).convert(draft.generatedJson),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
                 ),
               ),
             ),
@@ -218,18 +222,20 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
     });
 
     try {
-      final draft = await ref.read(aiTripPlannerProvider).generatePlan(
-        AiPlanRequest(
-          title: title,
-          destination: destination,
-          startDate: _startDate,
-          endDate: _endDate,
-          travelStyle: _travelStyleController.text.trim(),
-          companions: _companionsController.text.trim(),
-          budgetLevel: _budgetController.text.trim(),
-          notes: _notesController.text.trim(),
-        ),
-      );
+      final draft = await ref
+          .read(aiTripPlannerProvider)
+          .generatePlan(
+            AiPlanRequest(
+              title: title,
+              destination: destination,
+              startDate: _startDate,
+              endDate: _endDate,
+              travelStyle: _travelStyleController.text.trim(),
+              companions: _companionsController.text.trim(),
+              budgetLevel: _budgetController.text.trim(),
+              notes: _notesController.text.trim(),
+            ),
+          );
 
       if (mounted) {
         setState(() {
@@ -287,6 +293,8 @@ class _AiPlanComposerPageState extends ConsumerState<AiPlanComposerPage> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }

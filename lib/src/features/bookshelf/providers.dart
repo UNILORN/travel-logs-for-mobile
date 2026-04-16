@@ -20,5 +20,7 @@ final userTripRecordsProvider = StreamProvider<List<TripRecord>>((ref) {
 
 final tripRecordDetailProvider =
     StreamProvider.family<TripRecordDetail?, String>((ref, recordId) {
-      return ref.watch(tripRecordRepositoryProvider).watchRecordDetail(recordId);
+      return ref
+          .watch(tripRecordRepositoryProvider)
+          .watchRecordDetail(recordId);
     });

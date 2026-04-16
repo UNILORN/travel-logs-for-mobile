@@ -95,17 +95,16 @@ Requirements:
         dayNumber: day['dayNumber'] as int? ?? 1,
         date: DateTime.tryParse(day['date'] as String? ?? '') ?? DateTime.now(),
         summary: day['summary'] as String? ?? '',
-        activities:
-            (day['activities'] as List<dynamic>? ?? const [])
-                .map((rawActivity) {
-                  final activity = Map<String, dynamic>.from(rawActivity as Map);
-                  return ItineraryActivity(
-                    title: activity['title'] as String? ?? '',
-                    locationName: activity['locationName'] as String? ?? '',
-                    notes: activity['notes'] as String? ?? '',
-                  );
-                })
-                .toList(),
+        activities: (day['activities'] as List<dynamic>? ?? const []).map((
+          rawActivity,
+        ) {
+          final activity = Map<String, dynamic>.from(rawActivity as Map);
+          return ItineraryActivity(
+            title: activity['title'] as String? ?? '',
+            locationName: activity['locationName'] as String? ?? '',
+            notes: activity['notes'] as String? ?? '',
+          );
+        }).toList(),
       );
     }).toList();
   }

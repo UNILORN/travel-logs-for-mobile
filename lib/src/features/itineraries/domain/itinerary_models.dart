@@ -25,7 +25,8 @@ class Itinerary {
 
   bool canEdit(String uid) {
     final role = memberRoles[uid];
-    return role == ItineraryRole.owner.name || role == ItineraryRole.editor.name;
+    return role == ItineraryRole.owner.name ||
+        role == ItineraryRole.editor.name;
   }
 }
 

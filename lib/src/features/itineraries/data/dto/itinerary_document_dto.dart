@@ -44,7 +44,9 @@ class ItineraryDocumentDto {
       startDate: _timestampToDateTime(data['startDate']),
       endDate: _timestampToDateTime(data['endDate']),
       ownerUid: data['ownerUid'] as String? ?? '',
-      memberIds: List<String>.from(data['memberIds'] as List<dynamic>? ?? const []),
+      memberIds: List<String>.from(
+        data['memberIds'] as List<dynamic>? ?? const [],
+      ),
       memberRoles: memberRolesRaw.map(
         (key, value) => MapEntry(key, value.toString()),
       ),

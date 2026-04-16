@@ -22,8 +22,9 @@ class FirestoreTripRecordRepository implements TripRecordRepository {
         .orderBy('updatedAt', descending: true)
         .snapshots()
         .map(
-          (snapshot) =>
-              snapshot.docs.map((doc) => _TripRecordDto.fromFirestore(doc).toDomain()).toList(),
+          (snapshot) => snapshot.docs
+              .map((doc) => _TripRecordDto.fromFirestore(doc).toDomain())
+              .toList(),
         );
   }
 
@@ -47,7 +48,10 @@ class FirestoreTripRecordRepository implements TripRecordRepository {
             .orderBy('timestamp')
             .get();
         sessions.add(
-          _RecordedTripSessionDto.fromFirestore(sessionDoc, pointsSnapshot.docs).toDomain(),
+          _RecordedTripSessionDto.fromFirestore(
+            sessionDoc,
+            pointsSnapshot.docs,
+          ).toDomain(),
         );
       }
 
@@ -141,7 +145,9 @@ class _TripRecordDto {
   final DateTime createdAt;
   final DateTime updatedAt;
 
-  factory _TripRecordDto.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
+  factory _TripRecordDto.fromFirestore(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
     final data = doc.data() ?? const {};
     return _TripRecordDto(
       id: doc.id,
@@ -271,7 +277,9 @@ class _RecordedTripSessionDto {
       distanceMeters: (data['distanceMeters'] as num? ?? 0).toDouble(),
       durationSeconds: data['durationSeconds'] as int? ?? 0,
       transportLabel: data['transportLabel'] as String? ?? 'mixed',
-      points: pointDocs.map((doc) => _TrackPointDto.fromFirestore(doc).toDomain()).toList(),
+      points: pointDocs
+          .map((doc) => _TrackPointDto.fromFirestore(doc).toDomain())
+          .toList(),
     );
   }
 
@@ -355,7 +363,9 @@ class _TrackPointDto {
     );
   }
 
-  factory _TrackPointDto.fromFirestore(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+  factory _TrackPointDto.fromFirestore(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
     final data = doc.data();
     return _TrackPointDto(
       latitude: (data['lat'] as num? ?? 0).toDouble(),

@@ -33,10 +33,7 @@ class TripRecord {
 }
 
 class TripRecordDetail {
-  const TripRecordDetail({
-    required this.record,
-    required this.sessions,
-  });
+  const TripRecordDetail({required this.record, required this.sessions});
 
   final TripRecord record;
   final List<RecordedTripSession> sessions;

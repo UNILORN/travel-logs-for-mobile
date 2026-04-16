@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/presentation/app_bottom_navigation.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../source_trips/domain/source_trip_models.dart';
 import '../../source_trips/providers.dart';
@@ -32,9 +31,6 @@ class BookshelfPage extends ConsumerWidget {
             tooltip: l10n.settingsTitle,
           ),
         ],
-      ),
-      bottomNavigationBar: const AppBottomNavigation(
-        currentTab: AppTab.bookshelf,
       ),
       body: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),

@@ -25,10 +25,9 @@ class FirestoreItineraryRepository implements ItineraryRepository {
         .orderBy('updatedAt', descending: true)
         .snapshots()
         .map(
-          (snapshot) =>
-              snapshot.docs
-                  .map((doc) => ItineraryDocumentDto.fromFirestore(doc).toDomain())
-                  .toList(),
+          (snapshot) => snapshot.docs
+              .map((doc) => ItineraryDocumentDto.fromFirestore(doc).toDomain())
+              .toList(),
         );
   }
 
@@ -40,15 +39,21 @@ class FirestoreItineraryRepository implements ItineraryRepository {
       }
 
       final itinerary = ItineraryDocumentDto.fromFirestore(doc).toDomain();
-      final membersSnapshot =
-          await doc.reference.collection('members').orderBy('email').get();
-      final daysSnapshot =
-          await doc.reference.collection('days').orderBy('dayNumber').get();
+      final membersSnapshot = await doc.reference
+          .collection('members')
+          .orderBy('email')
+          .get();
+      final daysSnapshot = await doc.reference
+          .collection('days')
+          .orderBy('dayNumber')
+          .get();
 
       return ItineraryDetail(
         itinerary: itinerary,
         members: membersSnapshot.docs
-            .map((member) => ItineraryMemberDto.fromFirestore(member).toDomain())
+            .map(
+              (member) => ItineraryMemberDto.fromFirestore(member).toDomain(),
+            )
             .toList(),
         days: daysSnapshot.docs
             .map((day) => ItineraryDayDto.fromFirestore(day).toDomain())
@@ -95,7 +100,10 @@ class FirestoreItineraryRepository implements ItineraryRepository {
 
     for (final day in days) {
       final dayDto = ItineraryDayDto.fromDomain(day);
-      batch.set(doc.collection('days').doc('day-${day.dayNumber}'), dayDto.toDocument());
+      batch.set(
+        doc.collection('days').doc('day-${day.dayNumber}'),
+        dayDto.toDocument(),
+      );
     }
 
     await batch.commit();
@@ -135,7 +143,10 @@ class FirestoreItineraryRepository implements ItineraryRepository {
 
     for (final day in draft.days) {
       final dayDto = ItineraryDayDto.fromDomain(day);
-      batch.set(doc.collection('days').doc('day-${day.dayNumber}'), dayDto.toDocument());
+      batch.set(
+        doc.collection('days').doc('day-${day.dayNumber}'),
+        dayDto.toDocument(),
+      );
     }
 
     batch.set(doc.collection('ai_runs').doc(), {
@@ -178,12 +189,11 @@ class FirestoreItineraryRepository implements ItineraryRepository {
     required ItineraryRole role,
   }) async {
     final normalizedEmail = email.trim().toLowerCase();
-    final userSnapshot =
-        await _firestore
-            .collection('user_directory')
-            .where('emailLower', isEqualTo: normalizedEmail)
-            .limit(1)
-            .get();
+    final userSnapshot = await _firestore
+        .collection('user_directory')
+        .where('emailLower', isEqualTo: normalizedEmail)
+        .limit(1)
+        .get();
 
     if (userSnapshot.docs.isEmpty) {
       throw StateError('No registered user was found for $normalizedEmail.');
@@ -200,7 +210,8 @@ class FirestoreItineraryRepository implements ItineraryRepository {
         itineraryDoc.data()?['memberIds'] as List<dynamic>? ?? const [],
       );
       final currentRoles = Map<String, dynamic>.from(
-        itineraryDoc.data()?['memberRoles'] as Map<String, dynamic>? ?? const {},
+        itineraryDoc.data()?['memberRoles'] as Map<String, dynamic>? ??
+            const {},
       );
       final memberUid = directoryEntry.uid;
 
@@ -261,5 +272,4 @@ class FirestoreItineraryRepository implements ItineraryRepository {
       transaction.delete(itineraryRef.collection('members').doc(memberUid));
     });
   }
-
 }

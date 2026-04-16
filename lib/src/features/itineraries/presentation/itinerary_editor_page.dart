@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/presentation/itinerary_detail_bottom_navigation.dart';
+import '../../../app/presentation/main_bottom_navigation.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../auth/providers.dart';
 import '../domain/itinerary_models.dart';
@@ -12,7 +14,8 @@ class ItineraryEditorPage extends ConsumerStatefulWidget {
   final String? itineraryId;
 
   @override
-  ConsumerState<ItineraryEditorPage> createState() => _ItineraryEditorPageState();
+  ConsumerState<ItineraryEditorPage> createState() =>
+      _ItineraryEditorPageState();
 }
 
 class _ItineraryEditorPageState extends ConsumerState<ItineraryEditorPage> {
@@ -54,6 +57,12 @@ class _ItineraryEditorPageState extends ConsumerState<ItineraryEditorPage> {
       appBar: AppBar(
         title: Text(isEditing ? l10n.itineraryTitle : l10n.newItinerary),
       ),
+      bottomNavigationBar: isEditing
+          ? ItineraryDetailBottomNavigation(
+              itineraryId: widget.itineraryId!,
+              currentTab: ItineraryDetailTab.itinerary,
+            )
+          : const MainBottomNavigation(currentTab: MainTab.create),
       body: detailAsync.when(
         data: (detail) {
           if (detail != null && !_initializedFromData) {
@@ -65,7 +74,8 @@ class _ItineraryEditorPageState extends ConsumerState<ItineraryEditorPage> {
           }
 
           final canEdit =
-              !isEditing || detail?.itinerary.canEdit(currentUser?.uid ?? '') == true;
+              !isEditing ||
+              detail?.itinerary.canEdit(currentUser?.uid ?? '') == true;
 
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -86,14 +96,20 @@ class _ItineraryEditorPageState extends ConsumerState<ItineraryEditorPage> {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: canEdit ? () => _pickDate(isStart: true) : null,
-                      child: Text(l10n.startDateButton(l10n.dateLabel(_startDate))),
+                      onPressed: canEdit
+                          ? () => _pickDate(isStart: true)
+                          : null,
+                      child: Text(
+                        l10n.startDateButton(l10n.dateLabel(_startDate)),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: canEdit ? () => _pickDate(isStart: false) : null,
+                      onPressed: canEdit
+                          ? () => _pickDate(isStart: false)
+                          : null,
                       child: Text(l10n.endDateButton(l10n.dateLabel(_endDate))),
                     ),
                   ),
@@ -121,7 +137,8 @@ class _ItineraryEditorPageState extends ConsumerState<ItineraryEditorPage> {
                           l10n.roleLabel(member.role.name),
                         ),
                       ),
-                      trailing: detail.itinerary.ownerUid != member.uid && canEdit
+                      trailing:
+                          detail.itinerary.ownerUid != member.uid && canEdit
                           ? IconButton(
                               onPressed: () => _removeMember(member.uid),
                               icon: const Icon(Icons.person_remove),
@@ -134,9 +151,7 @@ class _ItineraryEditorPageState extends ConsumerState<ItineraryEditorPage> {
                 TextField(
                   controller: _inviteEmailController,
                   enabled: canEdit,
-                  decoration: InputDecoration(
-                    labelText: l10n.shareEmailLabel,
-                  ),
+                  decoration: InputDecoration(labelText: l10n.shareEmailLabel),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<ItineraryRole>(
@@ -303,11 +318,13 @@ class _ItineraryEditorPageState extends ConsumerState<ItineraryEditorPage> {
     });
 
     try {
-      await ref.read(itineraryRepositoryProvider).addMemberByEmail(
-        itineraryId: itineraryId,
-        email: _inviteEmailController.text,
-        role: _inviteRole,
-      );
+      await ref
+          .read(itineraryRepositoryProvider)
+          .addMemberByEmail(
+            itineraryId: itineraryId,
+            email: _inviteEmailController.text,
+            role: _inviteRole,
+          );
       _inviteEmailController.clear();
       _showMessage(l10n.viewerAdded);
     } catch (error) {
@@ -329,10 +346,9 @@ class _ItineraryEditorPageState extends ConsumerState<ItineraryEditorPage> {
     }
 
     try {
-      await ref.read(itineraryRepositoryProvider).removeMember(
-        itineraryId: itineraryId,
-        memberUid: memberUid,
-      );
+      await ref
+          .read(itineraryRepositoryProvider)
+          .removeMember(itineraryId: itineraryId, memberUid: memberUid);
       _showMessage(l10n.viewerRemoved);
     } catch (error) {
       _showMessage(l10n.userFacingError(error));
@@ -340,6 +356,8 @@ class _ItineraryEditorPageState extends ConsumerState<ItineraryEditorPage> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
