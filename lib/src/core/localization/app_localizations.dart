@@ -7,10 +7,7 @@ class AppLocalizations {
 
   final Locale locale;
 
-  static const supportedLocales = [
-    Locale('ja'),
-    Locale('en'),
-  ];
+  static const supportedLocales = [Locale('ja'), Locale('en')];
 
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = [
     _AppLocalizationsDelegate(),
@@ -31,22 +28,24 @@ class AppLocalizations {
   bool get isJapanese => locale.languageCode == 'ja';
 
   String get appTitle => isJapanese ? '旅ログ' : 'Travel Logs';
-  String get tabBookshelf => isJapanese ? '本棚' : 'Bookshelf';
+  String get tabBookshelf => isJapanese ? '旅程' : 'Itinerary';
   String get tabTrips => isJapanese ? '旅程' : 'Trips';
-  String get tabNavigate => isJapanese ? '移動記録' : 'Navigate';
+  String get tabNavigate => isJapanese ? '記録' : 'Record';
   String get tabSettings => isJapanese ? '設定' : 'Settings';
   String get aiPlanner => isJapanese ? 'AIプランナー' : 'AI planner';
   String get save => isJapanese ? '保存' : 'Save';
   String get cancel => isJapanese ? 'キャンセル' : 'Cancel';
   String get loading => isJapanese ? '読み込み中...' : 'Loading...';
   String get signOut => isJapanese ? 'サインアウト' : 'Sign out';
-  String get signInWithGoogle => isJapanese ? 'Googleでサインイン' : 'Sign in with Google';
+  String get signInWithGoogle =>
+      isJapanese ? 'Googleでサインイン' : 'Sign in with Google';
   String get signingIn => isJapanese ? 'サインイン中...' : 'Signing in...';
   String get signInDescription => isJapanese
       ? 'Geminiで旅程を作成し、Firestoreに保存し、移動ログや旅行記録をアカウントにひも付けて管理できます。'
       : 'Plan trips with Gemini, store them in Firestore, keep saved travel records, and run mobile tracking sessions tied to your account.';
-  String get bookshelfTitle => isJapanese ? '本棚' : 'Bookshelf';
-  String get savedTravelRecords => isJapanese ? '保存済みの旅行記録' : 'Saved travel records';
+  String get bookshelfTitle => isJapanese ? '旅程' : 'Itinerary';
+  String get savedTravelRecords =>
+      isJapanese ? '保存済みの旅行記録' : 'Saved travel records';
   String get signInToKeepRecords => isJapanese
       ? 'サインインすると記録をクラウドに保存できます。'
       : 'Sign in to keep your records in the cloud.';
@@ -59,7 +58,8 @@ class AppLocalizations {
   String get recordDetailTitle => isJapanese ? '記録詳細' : 'Record detail';
   String get recordNotFound => isJapanese ? '記録が見つかりません。' : 'Record not found.';
   String get summary => isJapanese ? '概要' : 'Summary';
-  String recordedPointsSummary(int pointCount, int durationSeconds) => isJapanese
+  String recordedPointsSummary(int pointCount, int durationSeconds) =>
+      isJapanese
       ? '$pointCount 件のポイントを記録\n${durationLabel(durationSeconds)}'
       : '$pointCount points recorded\n${durationLabel(durationSeconds)}';
   String showingFirstPoints(int shownCount, int totalCount) => isJapanese
@@ -97,9 +97,8 @@ class AppLocalizations {
       isJapanese ? '$dayNumber 日目 ・ $dateLabel' : 'Day $dayNumber - $dateLabel';
   String daySummary(int dayNumber, String summary) =>
       isJapanese ? '$dayNumber 日目: $summary' : 'Day $dayNumber: $summary';
-  String get titleAndDestinationRequired => isJapanese
-      ? 'タイトルと行き先は必須です。'
-      : 'Title and destination are required.';
+  String get titleAndDestinationRequired =>
+      isJapanese ? 'タイトルと行き先は必須です。' : 'Title and destination are required.';
   String get signInRequiredToCreateItinerary => isJapanese
       ? '旅程を作成するにはサインインが必要です。'
       : 'You must be signed in to create an itinerary.';
@@ -107,9 +106,8 @@ class AppLocalizations {
   String get saveBeforeSharing => isJapanese
       ? '共有する前に旅程を保存してください。'
       : 'Save the itinerary before sharing it.';
-  String get enterEmailAddress => isJapanese
-      ? 'メールアドレスを入力してください。'
-      : 'Enter an email address.';
+  String get enterEmailAddress =>
+      isJapanese ? 'メールアドレスを入力してください。' : 'Enter an email address.';
   String get viewerAdded => isJapanese ? '閲覧者を追加しました。' : 'Viewer added.';
   String get viewerRemoved => isJapanese ? '閲覧者を削除しました。' : 'Viewer removed.';
   String get aiDraftTitle => isJapanese ? 'AI旅程ドラフト' : 'AI itinerary draft';
@@ -124,7 +122,7 @@ class AppLocalizations {
   String get signInRequiredToSaveItinerary => isJapanese
       ? '旅程を保存するにはサインインが必要です。'
       : 'You must be signed in to save an itinerary.';
-  String get navigateTitle => isJapanese ? '移動記録' : 'Navigate';
+  String get navigateTitle => isJapanese ? '記録' : 'Record';
   String get todayNavigation => isJapanese ? '今日の移動プラン' : "Today's navigation";
   String get activeItineraryLabel => isJapanese ? '利用中の旅程' : 'Active itinerary';
   String get selectItineraryHint => isJapanese
@@ -133,7 +131,8 @@ class AppLocalizations {
   String get noTodayPlan => isJapanese
       ? '今日は予定された日別プランがありません。'
       : 'No day plan is scheduled for today.';
-  String get actionLogSession => isJapanese ? '移動ログセッション' : 'Action log session';
+  String get actionLogSession =>
+      isJapanese ? '移動ログセッション' : 'Action log session';
   String get start => isJapanese ? '開始' : 'Start';
   String get stop => isJapanese ? '停止' : 'Stop';
   String get saveToCloud => isJapanese ? 'クラウド保存' : 'Save to cloud';
@@ -142,17 +141,19 @@ class AppLocalizations {
   String statusValue(String label) =>
       isJapanese ? '状態: $label' : 'Status: $label';
   String tripValue(String title) => isJapanese ? '旅程: $title' : 'Trip: $title';
-  String startedValue(String value) => isJapanese ? '開始: $value' : 'Started: $value';
-  String endedValue(String value) => isJapanese ? '終了: $value' : 'Ended: $value';
-  String pointsValue(int count) => isJapanese ? 'ポイント数: $count' : 'Points: $count';
+  String startedValue(String value) =>
+      isJapanese ? '開始: $value' : 'Started: $value';
+  String endedValue(String value) =>
+      isJapanese ? '終了: $value' : 'Ended: $value';
+  String pointsValue(int count) =>
+      isJapanese ? 'ポイント数: $count' : 'Points: $count';
   String distanceValue(double meters) => isJapanese
       ? '移動距離: ${meters.toStringAsFixed(0)} m'
       : 'Distance: ${meters.toStringAsFixed(0)} m';
   String transportValue(String label) =>
       isJapanese ? '移動手段: $label' : 'Transport label: $label';
-  String get trackingSessionSaved => isJapanese
-      ? '移動記録を保存しました。'
-      : 'Tracking session saved.';
+  String get trackingSessionSaved =>
+      isJapanese ? '移動記録を保存しました。' : 'Tracking session saved.';
   String get settingsTitle => isJapanese ? '設定' : 'Settings';
   String get bootstrapErrorTitle => isJapanese
       ? 'Firebase の設定が不完全です。'
@@ -175,8 +176,7 @@ class AppLocalizations {
   String get defaultTravelStyle => isJapanese
       ? '徒歩中心、地元の食事、ゆったりしたペース'
       : 'Walkable, local food, moderate pace';
-  String get defaultCompanions =>
-      isJapanese ? '大人2名' : '2 adults';
+  String get defaultCompanions => isJapanese ? '大人2名' : '2 adults';
   String get defaultBudget => isJapanese ? '中程度' : 'mid-range';
   String get defaultNotes => isJapanese
       ? '景色の良いルート、コーヒーブレイク、特別な夕食を1回入れたいです。'
@@ -276,7 +276,9 @@ class AppLocalizations {
           ? '移動記録を保存するにはサインインが必要です。'
           : 'You must be signed in to save a tracking session.';
     }
-    if (message.contains('Location permission is required to start tracking.')) {
+    if (message.contains(
+      'Location permission is required to start tracking.',
+    )) {
       return isJapanese
           ? '移動記録を開始するには位置情報の許可が必要です。'
           : 'Location permission is required to start tracking.';
@@ -337,14 +339,14 @@ class AppLocalizations {
   }
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
-  bool isSupported(Locale locale) =>
-      AppLocalizations.supportedLocales.any(
-        (supported) => supported.languageCode == locale.languageCode,
-      );
+  bool isSupported(Locale locale) => AppLocalizations.supportedLocales.any(
+    (supported) => supported.languageCode == locale.languageCode,
+  );
 
   @override
   Future<AppLocalizations> load(Locale locale) {

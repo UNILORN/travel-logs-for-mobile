@@ -9,11 +9,13 @@ import '../features/auth/presentation/sign_in_page.dart';
 import '../features/auth/presentation/splash_page.dart';
 import '../features/auth/providers.dart';
 import '../features/bookshelf/presentation/bookshelf_page.dart';
+import '../features/bookshelf/presentation/trip_record_list_page.dart';
 import '../features/bookshelf/presentation/trip_record_detail_page.dart';
 import '../features/itineraries/presentation/itinerary_editor_page.dart';
 import '../features/itineraries/presentation/itinerary_list_page.dart';
 import '../features/navigation/presentation/navigation_page.dart';
 import '../features/settings/presentation/settings_page.dart';
+import '../features/source_trips/presentation/source_trip_detail_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authRepository = ref.watch(authRepositoryProvider);
@@ -30,17 +32,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       if (isSignedIn &&
-          (state.matchedLocation == '/' || state.matchedLocation == '/sign-in')) {
+          (state.matchedLocation == '/' ||
+              state.matchedLocation == '/sign-in')) {
         return '/itineraries';
       }
 
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) => const SplashPage(),
-      ),
+      GoRoute(path: '/', builder: (context, state) => const SplashPage()),
       GoRoute(
         path: '/sign-in',
         builder: (context, state) => const SignInPage(),
@@ -53,6 +53,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/bookshelf/:id',
         builder: (context, state) {
           return TripRecordDetailPage(recordId: state.pathParameters['id']!);
+        },
+      ),
+      GoRoute(
+        path: '/records',
+        builder: (context, state) => const TripRecordListPage(),
+      ),
+      GoRoute(
+        path: '/source-trips/:id',
+        builder: (context, state) {
+          return SourceTripDetailPage(tripId: state.pathParameters['id']!);
         },
       ),
       GoRoute(

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/presentation/app_bottom_navigation.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_controller.dart';
 import '../../auth/providers.dart';
@@ -16,12 +15,7 @@ class SettingsPage extends ConsumerWidget {
     final user = ref.watch(authStateProvider).asData?.value;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.settingsTitle),
-      ),
-      bottomNavigationBar: const AppBottomNavigation(
-        currentTab: AppTab.settings,
-      ),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -52,9 +46,9 @@ class SettingsPage extends ConsumerWidget {
                     selected: {locale.languageCode},
                     onSelectionChanged: (selection) {
                       final languageCode = selection.first;
-                      ref.read(appLocaleProvider.notifier).setLocale(
-                            Locale(languageCode),
-                          );
+                      ref
+                          .read(appLocaleProvider.notifier)
+                          .setLocale(Locale(languageCode));
                     },
                   ),
                   const SizedBox(height: 8),
@@ -62,7 +56,9 @@ class SettingsPage extends ConsumerWidget {
                     contentPadding: EdgeInsets.zero,
                     title: Text(l10n.currentLanguageTitle),
                     subtitle: Text(
-                      locale.languageCode == 'ja' ? l10n.japanese : l10n.english,
+                      locale.languageCode == 'ja'
+                          ? l10n.japanese
+                          : l10n.english,
                     ),
                   ),
                 ],
@@ -94,7 +90,8 @@ class SettingsPage extends ConsumerWidget {
                     ),
                     const SizedBox(height: 12),
                     FilledButton.icon(
-                      onPressed: () => ref.read(authRepositoryProvider).signOut(),
+                      onPressed: () =>
+                          ref.read(authRepositoryProvider).signOut(),
                       icon: const Icon(Icons.logout),
                       label: Text(l10n.signOut),
                     ),
