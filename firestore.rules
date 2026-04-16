@@ -1,90 +1,141 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ------------------------------------------------------------
+    // ヘルパー関数
+    // ------------------------------------------------------------
+
+    // ユーザーがサインインしているか確認
     function isSignedIn() {
       return request.auth != null;
     }
 
+    // 指定されたIDの旅行プラン（itinerary）ドキュメントを取得
     function itineraryDoc(itineraryId) {
       return get(/databases/$(database)/documents/itineraries/$(itineraryId));
     }
 
+    // トランザクション/バッチ処理中における変更後の旅行プランドキュメントを参照
+    function itineraryDocAfter(itineraryId) {
+      return getAfter(/databases/$(database)/documents/itineraries/$(itineraryId));
+    }
+
+    // トランザクション/バッチ処理中における変更後の旅行記録（trip_record）ドキュメントを参照
+    function tripRecordDocAfter(recordId) {
+      return getAfter(/databases/$(database)/documents/trip_records/$(recordId));
+    }
+
+    // 旅行プラン内での特定のユーザーのロール（役割）を返却
     function itineraryRole(data, uid) {
       return data.memberRoles[uid];
     }
 
+    // ユーザーが旅行プランのメンバー（memberIds）に含まれているか確認
     function isMember(data) {
       return isSignedIn() && request.auth.uid in data.memberIds;
     }
 
+    // ユーザーが編集権限（オーナーまたはエディター）を持っているか確認
     function canEditItinerary(data) {
       return isSignedIn() &&
           (itineraryRole(data, request.auth.uid) == 'owner' ||
               itineraryRole(data, request.auth.uid) == 'editor');
     }
 
+    // 更新時にメンバーリストやロール設定が改ざんされていないか確認
     function roleMapUnchanged() {
       return request.resource.data.memberIds == resource.data.memberIds &&
           request.resource.data.memberRoles == resource.data.memberRoles;
     }
 
+    // ------------------------------------------------------------
+    // ルール定義
+    // ------------------------------------------------------------
+
+    // 【ユーザープロフィール】
+    // 認証されたユーザー自身のプライベートなプロフィール情報
     match /users/{userId} {
       allow read, write: if isSignedIn() && request.auth.uid == userId;
     }
 
+    // 【ユーザー検索用ディレクトリ】
+    // 他のユーザーをメールアドレス等で検索して旅行プランに招待するための公開データ
+    // 自分のデータのみ管理可能、閲覧はサインイン済みユーザー全員が可能
     match /user_directory/{userId} {
       allow read: if isSignedIn();
       allow create, update, delete: if isSignedIn() && request.auth.uid == userId;
     }
 
+    // 【旅行プラン（Web/モバイル共通）】
+    // 旅行のメインデータ。複数人での共同編集をサポート
+    // ownerId フィールドにより、特定のユーザーに紐付けられる
     match /itineraries/{itineraryId} {
+      // 作成時：サインイン済み、かつ ownerId が自分であり、自分がオーナーロールであること
       allow create: if isSignedIn() &&
-          request.resource.data.ownerUid == request.auth.uid &&
+          request.resource.data.ownerId == request.auth.uid &&
           request.resource.data.memberIds.hasAll([request.auth.uid]) &&
           request.resource.data.memberRoles[request.auth.uid] == 'owner';
 
+      // 閲覧：メンバーに含まれていれば可能（ownerIdでのクエリフィルタリングも有効）
       allow read: if isMember(resource.data);
 
+      // 更新：オーナー、またはロール変更を伴わない編集者による更新を許可
       allow update: if isMember(resource.data) && (
           itineraryRole(resource.data, request.auth.uid) == 'owner' ||
           (canEditItinerary(resource.data) && roleMapUnchanged())
       );
 
+      // 削除：オーナーのみ可能
       allow delete: if isMember(resource.data) &&
           itineraryRole(resource.data, request.auth.uid) == 'owner';
 
+      // --- サブコレクション ---
+
+      // 旅行プランのメンバー詳細管理
       match /members/{memberId} {
         allow read: if isMember(itineraryDoc(itineraryId).data);
         allow create, update, delete: if isSignedIn() &&
-            itineraryRole(itineraryDoc(itineraryId).data, request.auth.uid) == 'owner';
+            itineraryRole(itineraryDocAfter(itineraryId).data, request.auth.uid) == 'owner';
       }
 
+      // 日別プラン（Day Plans）の内容
       match /days/{dayId} {
         allow read: if isMember(itineraryDoc(itineraryId).data);
-        allow create, update, delete: if canEditItinerary(itineraryDoc(itineraryId).data);
+        allow create, update, delete: if canEditItinerary(itineraryDocAfter(itineraryId).data);
       }
 
+      // AI生成プランの履歴・ドラフト
       match /ai_runs/{runId} {
         allow read: if isMember(itineraryDoc(itineraryId).data);
-        allow create: if canEditItinerary(itineraryDoc(itineraryId).data);
-        allow update, delete: if itineraryRole(itineraryDoc(itineraryId).data, request.auth.uid) == 'owner';
+        allow create: if canEditItinerary(itineraryDocAfter(itineraryId).data);
+        allow update, delete: if itineraryRole(itineraryDocAfter(itineraryId).data, request.auth.uid) == 'owner';
       }
     }
 
+    // 【旅行記録（Travel Log）】
+    // 実際に旅行した際のGPSログやトラッキングデータ
+    // すべて ownerId フィールドに基づいてアクセス制限
     match /trip_records/{recordId} {
       allow create: if isSignedIn() &&
-          request.resource.data.ownerUid == request.auth.uid;
+          request.resource.data.ownerId == request.auth.uid;
+      
+      // ownerId によるクエリフィルタリングを必須とする
       allow read, update, delete: if isSignedIn() &&
-          resource.data.ownerUid == request.auth.uid;
+          resource.data.ownerId == request.auth.uid;
 
+      // --- サブコレクション ---
+
+      // トラッキングセッション（移動ごとの区切り）
       match /sessions/{sessionId} {
         allow read, create, update, delete: if isSignedIn() &&
-            get(/databases/$(database)/documents/trip_records/$(recordId)).data.ownerUid == request.auth.uid;
+            tripRecordDocAfter(recordId).data.ownerId == request.auth.uid;
       }
 
+      // 記録されたGPS座標の生データ
       match /sessions/{sessionId}/track_points/{pointId} {
         allow read, create, update, delete: if isSignedIn() &&
-            get(/databases/$(database)/documents/trip_records/$(recordId)).data.ownerUid == request.auth.uid;
+            tripRecordDocAfter(recordId).data.ownerId == request.auth.uid;
       }
     }
   }
