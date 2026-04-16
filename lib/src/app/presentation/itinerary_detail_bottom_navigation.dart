@@ -8,42 +8,45 @@ class ItineraryDetailBottomNavigation extends StatelessWidget {
     super.key,
     required this.itineraryId,
     required this.currentTab,
+    this.routeBasePath,
   });
 
   final String itineraryId;
   final ItineraryDetailTab currentTab;
+  final String? routeBasePath;
 
   @override
   Widget build(BuildContext context) {
     final isJapanese = Localizations.localeOf(context).languageCode == 'ja';
+    final basePath = routeBasePath ?? '/itineraries/$itineraryId';
     final items = [
       _DetailTabItem(
         tab: ItineraryDetailTab.itinerary,
         icon: Icons.route_outlined,
         selectedIcon: Icons.route,
         label: isJapanese ? '旅程' : 'Itinerary',
-        route: '/itineraries/$itineraryId',
+        route: basePath,
       ),
       _DetailTabItem(
         tab: ItineraryDetailTab.budget,
         icon: Icons.account_balance_wallet_outlined,
         selectedIcon: Icons.account_balance_wallet,
         label: isJapanese ? '予算' : 'Budget',
-        route: '/itineraries/$itineraryId/budget',
+        route: '$basePath/budget',
       ),
       _DetailTabItem(
         tab: ItineraryDetailTab.navigate,
         icon: Icons.navigation_outlined,
         selectedIcon: Icons.navigation,
         label: isJapanese ? 'ナビ' : 'Nav',
-        route: '/itineraries/$itineraryId/navigate',
+        route: '$basePath/navigate',
       ),
       _DetailTabItem(
         tab: ItineraryDetailTab.report,
         icon: Icons.insights_outlined,
         selectedIcon: Icons.insights,
         label: isJapanese ? 'レポート' : 'Report',
-        route: '/itineraries/$itineraryId/report',
+        route: '$basePath/report',
       ),
     ];
 

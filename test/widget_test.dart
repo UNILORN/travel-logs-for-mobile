@@ -26,9 +26,7 @@ void main() {
     expect(find.text(ja.signInWithGoogle), findsOneWidget);
   });
 
-  testWidgets('authenticated users see the itinerary page', (
-    tester,
-  ) async {
+  testWidgets('authenticated users see the itinerary page', (tester) async {
     await tester.pumpWidget(_appWith(authRepository: _signedInAuth()));
     await tester.pumpAndSettle();
 
@@ -42,7 +40,7 @@ void main() {
     expect(find.text('Hakone Onsen Weekend'), findsOneWidget);
   });
 
-  testWidgets('main itinerary tab opens restored itinerary detail tabs', (
+  testWidgets('main itinerary tab opens restored itinerary detail navigation', (
     tester,
   ) async {
     await tester.pumpWidget(_appWith(authRepository: _signedInAuth()));
@@ -56,7 +54,13 @@ void main() {
     await tester.tap(find.text('Hakone Onsen Weekend'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(Tab), findsNWidgets(4));
+    expect(find.byType(Tab), findsNothing);
+    expect(find.byIcon(Icons.account_balance_wallet_outlined), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.account_balance_wallet_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Budget usage'), findsOneWidget);
     expect(find.byTooltip('新規作成'), findsNothing);
     expect(find.byTooltip('記録一覧'), findsNothing);
   });

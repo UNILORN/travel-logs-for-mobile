@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../app/presentation/itinerary_detail_bottom_navigation.dart';
 import '../features/ai/presentation/ai_plan_composer_page.dart';
 import '../features/auth/presentation/sign_in_page.dart';
 import '../features/auth/presentation/splash_page.dart';
@@ -66,6 +67,33 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/source-trips/:id',
         builder: (context, state) {
           return SourceTripDetailPage(tripId: state.pathParameters['id']!);
+        },
+      ),
+      GoRoute(
+        path: '/source-trips/:id/budget',
+        builder: (context, state) {
+          return SourceTripDetailPage(
+            tripId: state.pathParameters['id']!,
+            currentTab: ItineraryDetailTab.budget,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/source-trips/:id/navigate',
+        builder: (context, state) {
+          return SourceTripDetailPage(
+            tripId: state.pathParameters['id']!,
+            currentTab: ItineraryDetailTab.navigate,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/source-trips/:id/report',
+        builder: (context, state) {
+          return SourceTripDetailPage(
+            tripId: state.pathParameters['id']!,
+            currentTab: ItineraryDetailTab.report,
+          );
         },
       ),
       GoRoute(

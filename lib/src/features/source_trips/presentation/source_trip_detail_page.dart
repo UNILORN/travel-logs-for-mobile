@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/presentation/itinerary_detail_bottom_navigation.dart';
 import '../domain/source_trip_models.dart';
 import '../providers.dart';
 
 class SourceTripDetailPage extends ConsumerWidget {
-  const SourceTripDetailPage({super.key, required this.tripId});
+  const SourceTripDetailPage({
+    super.key,
+    required this.tripId,
+    this.currentTab = ItineraryDetailTab.itinerary,
+  });
 
   final String tripId;
+  final ItineraryDetailTab currentTab;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,67 +28,37 @@ class SourceTripDetailPage extends ConsumerWidget {
       );
     }
 
-    return DefaultTabController(
-      length: 4,
-      child: Scaffold(
-        body: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            SliverAppBar(
-              pinned: true,
-              expandedHeight: 260,
-              leading: IconButton(
-                onPressed: () => context.pop(),
-                icon: const Icon(Icons.arrow_back),
-              ),
-              flexibleSpace: FlexibleSpaceBar(
-                title: Text(
-                  trip.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                background: _TripHero(trip: trip),
-              ),
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(42),
-                child: Material(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.surface.withValues(alpha: 0.94),
-                  child: const TabBar(
-                    labelPadding: EdgeInsets.zero,
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    tabs: [
-                      SizedBox(
-                        height: 42,
-                        child: Tab(icon: Icon(Icons.route_outlined)),
-                      ),
-                      SizedBox(
-                        height: 42,
-                        child: Tab(icon: Icon(Icons.navigation_outlined)),
-                      ),
-                      SizedBox(
-                        height: 42,
-                        child: Tab(icon: Icon(Icons.payments_outlined)),
-                      ),
-                      SizedBox(
-                        height: 42,
-                        child: Tab(icon: Icon(Icons.insights_outlined)),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+    return Scaffold(
+      bottomNavigationBar: ItineraryDetailBottomNavigation(
+        itineraryId: trip.id,
+        currentTab: currentTab,
+        routeBasePath: '/source-trips/${trip.id}',
+      ),
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: 240,
+            leading: IconButton(
+              onPressed: () => context.pop(),
+              icon: const Icon(Icons.arrow_back),
             ),
-          ],
-          body: TabBarView(
-            children: [
-              _PlanTab(trip: trip),
-              _NavigateTab(trip: trip),
-              _BudgetTab(trip: trip),
-              _ReportTab(trip: trip),
-            ],
+            flexibleSpace: FlexibleSpaceBar(
+              title: Text(
+                trip.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              background: _TripHero(trip: trip),
+            ),
           ),
-        ),
+        ],
+        body: switch (currentTab) {
+          ItineraryDetailTab.itinerary => _PlanTab(trip: trip),
+          ItineraryDetailTab.navigate => _NavigateTab(trip: trip),
+          ItineraryDetailTab.budget => _BudgetTab(trip: trip),
+          ItineraryDetailTab.report => _ReportTab(trip: trip),
+        },
       ),
     );
   }
@@ -121,7 +97,7 @@ class _TripHero extends StatelessWidget {
         Positioned(
           left: 16,
           right: 16,
-          bottom: 58,
+          bottom: 16,
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
