@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:travel_logs_for_mobile/src/app/travel_logs_app.dart';
 import 'package:travel_logs_for_mobile/src/core/localization/app_localizations.dart';
+import 'package:travel_logs_for_mobile/src/core/localization/locale_controller.dart';
 import 'package:travel_logs_for_mobile/src/features/ai/domain/ai_trip_planner.dart';
 import 'package:travel_logs_for_mobile/src/features/ai/providers.dart';
 import 'package:travel_logs_for_mobile/src/features/auth/domain/app_user.dart';
@@ -25,6 +26,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          appLocaleProvider.overrideWith(FakeAppLocaleController.new),
           authRepositoryProvider.overrideWithValue(authRepository),
           itineraryRepositoryProvider.overrideWithValue(itineraryRepository),
           aiTripPlannerProvider.overrideWithValue(FakeAiTripPlanner()),
@@ -66,6 +68,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          appLocaleProvider.overrideWith(FakeAppLocaleController.new),
           authRepositoryProvider.overrideWithValue(authRepository),
           itineraryRepositoryProvider.overrideWithValue(itineraryRepository),
           aiTripPlannerProvider.overrideWithValue(FakeAiTripPlanner()),
@@ -132,6 +135,16 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> signOut() async {
     _currentUser = null;
     _controller.add(null);
+  }
+}
+
+class FakeAppLocaleController extends AppLocaleController {
+  @override
+  Locale build() => const Locale('ja');
+
+  @override
+  Future<void> setLocale(Locale locale) async {
+    state = locale;
   }
 }
 
