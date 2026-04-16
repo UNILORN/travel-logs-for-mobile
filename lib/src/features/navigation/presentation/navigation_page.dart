@@ -109,6 +109,9 @@ class _NavigationPageState extends ConsumerState<NavigationPage> {
                           snapshot: snapshot,
                           now: _now,
                           trackingState: trackingState,
+                          topInset: MediaQuery.paddingOf(context).top + 12,
+                          bottomInset: 86,
+                          onBack: () => _goBack(context),
                           canSelectItinerary: true,
                           onSelectItinerary: (value) {
                             setState(() {
@@ -155,6 +158,9 @@ class _NavigationPageState extends ConsumerState<NavigationPage> {
                       snapshot: snapshot,
                       now: _now,
                       trackingState: trackingState,
+                      topInset: MediaQuery.paddingOf(context).top + 12,
+                      bottomInset: 86,
+                      onBack: () => _goBack(context),
                       canSelectItinerary: false,
                       onSelectItinerary: (_) {},
                       onSelectNode: (index) {
@@ -177,6 +183,113 @@ class _NavigationPageState extends ConsumerState<NavigationPage> {
     return itineraries.where((item) => item.id == selectedId).firstOrNull ??
         itineraries.first;
   }
+
+  void _goBack(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+    context.go('/itineraries');
+  }
+}
+
+class ItineraryNavigationTab extends ConsumerStatefulWidget {
+  const ItineraryNavigationTab({super.key, required this.itineraryId});
+
+  final String itineraryId;
+
+  @override
+  ConsumerState<ItineraryNavigationTab> createState() =>
+      _ItineraryNavigationTabState();
+}
+
+class _ItineraryNavigationTabState
+    extends ConsumerState<ItineraryNavigationTab> {
+  int? _selectedNodeIndex;
+  DateTime _now = DateTime.now();
+  Timer? _clockTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final trackingState = ref.watch(trackingSessionControllerProvider);
+
+    ref.listen<TrackingSessionState>(trackingSessionControllerProvider, (
+      previous,
+      next,
+    ) {
+      final recordId = next.savedRecordId;
+      if (recordId != null && recordId != previous?.savedRecordId && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.trackingSessionSaved)));
+        ref.read(trackingSessionControllerProvider.notifier).clearSavedRecord();
+        context.push('/records/$recordId');
+      }
+    });
+
+    return ref
+        .watch(itineraryDetailProvider(widget.itineraryId))
+        .when(
+          data: (detail) {
+            if (detail == null) {
+              return _EmptyNavigationState(
+                message: l10n.userFacingError('Itinerary not found.'),
+              );
+            }
+            final nodes = _TravelNode.fromDetail(detail);
+            final snapshot = _NavigationSnapshot.fromNodes(
+              nodes: nodes,
+              now: _now,
+              selectedIndex: _selectedNodeIndex,
+              destination: detail.itinerary.destination,
+            );
+            return _MapNavigationView(
+              itineraries: [detail.itinerary],
+              selectedItinerary: detail.itinerary,
+              detail: detail,
+              nodes: nodes,
+              snapshot: snapshot,
+              now: _now,
+              trackingState: trackingState,
+              topInset: 12,
+              bottomInset: 96,
+              onBack: () => _goBack(context),
+              canSelectItinerary: false,
+              onSelectItinerary: (_) {},
+              onSelectNode: (index) {
+                setState(() => _selectedNodeIndex = index);
+              },
+            );
+          },
+          error: (error, stackTrace) =>
+              Center(child: Text(l10n.userFacingError(error))),
+          loading: () => const Center(child: CircularProgressIndicator()),
+        );
+  }
+
+  void _goBack(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+    context.go('/itineraries');
+  }
 }
 
 class _MapNavigationView extends ConsumerWidget {
@@ -188,6 +301,9 @@ class _MapNavigationView extends ConsumerWidget {
     required this.snapshot,
     required this.now,
     required this.trackingState,
+    required this.topInset,
+    required this.bottomInset,
+    required this.onBack,
     required this.canSelectItinerary,
     required this.onSelectItinerary,
     required this.onSelectNode,
@@ -200,6 +316,9 @@ class _MapNavigationView extends ConsumerWidget {
   final _NavigationSnapshot snapshot;
   final DateTime now;
   final TrackingSessionState trackingState;
+  final double topInset;
+  final double bottomInset;
+  final VoidCallback onBack;
   final bool canSelectItinerary;
   final ValueChanged<String?> onSelectItinerary;
   final ValueChanged<int> onSelectNode;
@@ -243,12 +362,13 @@ class _MapNavigationView extends ConsumerWidget {
         Positioned(
           left: 16,
           right: 16,
-          top: MediaQuery.paddingOf(context).top + 12,
+          top: topInset,
           child: _TopHud(
             itineraries: itineraries,
             selectedItinerary: selectedItinerary,
             snapshot: snapshot,
             now: now,
+            onBack: onBack,
             canSelectItinerary: canSelectItinerary,
             onSelectItinerary: onSelectItinerary,
           ),
@@ -256,7 +376,7 @@ class _MapNavigationView extends ConsumerWidget {
         Positioned(
           left: 16,
           right: 16,
-          bottom: 86,
+          bottom: bottomInset,
           child: _BottomPanel(
             itinerary: selectedItinerary,
             detail: detail,
@@ -288,6 +408,7 @@ class _TopHud extends StatelessWidget {
     required this.selectedItinerary,
     required this.snapshot,
     required this.now,
+    required this.onBack,
     required this.canSelectItinerary,
     required this.onSelectItinerary,
   });
@@ -296,128 +417,150 @@ class _TopHud extends StatelessWidget {
   final Itinerary selectedItinerary;
   final _NavigationSnapshot snapshot;
   final DateTime now;
+  final VoidCallback onBack;
   final bool canSelectItinerary;
   final ValueChanged<String?> onSelectItinerary;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: _panelDecoration(colors),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: selectedItinerary.id,
-                isDense: true,
-                icon: const Icon(Icons.expand_more),
-                items: itineraries
-                    .map(
-                      (itinerary) => DropdownMenuItem(
-                        value: itinerary.id,
-                        child: Text(
-                          itinerary.title,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: canSelectItinerary ? onSelectItinerary : null,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _MapBackButton(onPressed: onBack),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _MapHudCard(
+            label: '\u73fe\u5728\u6642\u523b',
+            title: _formatTime(now),
+            subtitle: _formatDate(now),
+            icon: Icons.schedule,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _MapHudCard(
+                label: '\u6b21\u306eSpot',
+                title: snapshot.nextTitle,
+                subtitle: snapshot.nextTimeLabel,
+                icon: Icons.flag_outlined,
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _HudMetric(
-                    label: '現在日時',
-                    value: _formatDate(now),
-                    secondaryValue: _formatTime(now),
-                    icon: Icons.schedule,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _HudMetric(
-                    label: '次のスポット',
-                    value: snapshot.nextTitle,
-                    secondaryValue: snapshot.nextTimeLabel,
-                    icon: Icons.flag_outlined,
-                  ),
+              const SizedBox(height: 8),
+              _MapHudCard(
+                label: snapshot.isMoving
+                    ? '\u79fb\u52d5'
+                    : '\u30a8\u30ea\u30a2',
+                title: snapshot.currentTitle,
+                subtitle: snapshot.currentTimeLabel,
+                icon: snapshot.isMoving ? Icons.directions : Icons.place,
+                dense: true,
+              ),
+              if (canSelectItinerary) ...[
+                const SizedBox(height: 8),
+                _ItinerarySelector(
+                  itineraries: itineraries,
+                  selectedItinerary: selectedItinerary,
+                  onSelectItinerary: onSelectItinerary,
                 ),
               ],
-            ),
-            const SizedBox(height: 10),
-            _CurrentStatusStrip(snapshot: snapshot),
-          ],
+            ],
+          ),
         ),
+      ],
+    );
+  }
+}
+
+class _MapBackButton extends StatelessWidget {
+  const _MapBackButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surface.withValues(alpha: 0.94),
+      shape: const CircleBorder(),
+      elevation: 8,
+      shadowColor: Colors.black.withValues(alpha: 0.18),
+      child: IconButton(
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        onPressed: onPressed,
+        icon: const Icon(Icons.arrow_back),
       ),
     );
   }
 }
 
-class _HudMetric extends StatelessWidget {
-  const _HudMetric({
+class _MapHudCard extends StatelessWidget {
+  const _MapHudCard({
     required this.label,
-    required this.value,
-    required this.secondaryValue,
+    required this.title,
+    required this.subtitle,
     required this.icon,
+    this.dense = false,
   });
 
   final String label;
-  final String value;
-  final String secondaryValue;
+  final String title;
+  final String subtitle;
   final IconData icon;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.68),
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: _panelDecoration(colors),
       child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Row(
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: dense ? 9 : 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 18, color: colors.primary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
+            Row(
+              children: [
+                Icon(icon, size: 15, color: colors.primary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
                     label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: colors.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    secondaryValue,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
+            SizedBox(height: dense ? 4 : 6),
+            Text(
+              title,
+              maxLines: dense ? 1 : 2,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  (dense
+                          ? theme.textTheme.titleSmall
+                          : theme.textTheme.titleMedium)
+                      ?.copyWith(fontWeight: FontWeight.w900),
+            ),
+            if (subtitle.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontWeight: dense ? FontWeight.w600 : null,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -425,51 +568,42 @@ class _HudMetric extends StatelessWidget {
   }
 }
 
-class _CurrentStatusStrip extends StatelessWidget {
-  const _CurrentStatusStrip({required this.snapshot});
+class _ItinerarySelector extends StatelessWidget {
+  const _ItinerarySelector({
+    required this.itineraries,
+    required this.selectedItinerary,
+    required this.onSelectItinerary,
+  });
 
-  final _NavigationSnapshot snapshot;
+  final List<Itinerary> itineraries;
+  final Itinerary selectedItinerary;
+  final ValueChanged<String?> onSelectItinerary;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = snapshot.isMoving
-        ? const Color(0xFF1F2937)
-        : Theme.of(context).colorScheme.primary;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: _panelDecoration(Theme.of(context).colorScheme),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        child: Row(
-          children: [
-            Icon(
-              snapshot.isMoving ? Icons.directions : Icons.place,
-              color: Colors.white,
-              size: 20,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                snapshot.currentTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            Text(
-              snapshot.currentTimeLabel,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: Colors.white.withValues(alpha: 0.86),
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            value: selectedItinerary.id,
+            isDense: true,
+            icon: const Icon(Icons.expand_more),
+            isExpanded: true,
+            items: itineraries
+                .map(
+                  (itinerary) => DropdownMenuItem(
+                    value: itinerary.id,
+                    child: Text(
+                      itinerary.title,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                )
+                .toList(),
+            onChanged: onSelectItinerary,
+          ),
         ),
       ),
     );
@@ -566,7 +700,7 @@ class _BottomPanel extends ConsumerWidget {
                         ? null
                         : () => controller.start(itinerary),
                     icon: const Icon(Icons.play_arrow),
-                    label: const Text('開始'),
+                    label: const Text('\u958b\u59cb'),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -576,12 +710,12 @@ class _BottomPanel extends ConsumerWidget {
                         ? controller.stop
                         : null,
                     icon: const Icon(Icons.stop),
-                    label: const Text('停止'),
+                    label: const Text('\u505c\u6b62'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 IconButton.outlined(
-                  tooltip: '保存',
+                  tooltip: '\u4fdd\u5b58',
                   onPressed: trackingState.isStopped && !isBusy
                       ? () => controller.save(itinerary)
                       : null,
@@ -831,12 +965,13 @@ class _NavigationSnapshot {
         selectedIndex: 0,
         selectedNode: null,
         isMoving: false,
-        currentTitle: '予定なし',
+        currentTitle: '\u4e88\u5b9a\u306a\u3057',
         currentTimeLabel: '--:--',
-        nextTitle: '予定なし',
+        nextTitle: '\u4e88\u5b9a\u306a\u3057',
         nextTimeLabel: '--:--',
         detailTitle: destination,
-        detailDescription: '今日表示できるスポット、移動、エリアがまだありません。',
+        detailDescription:
+            '\u8868\u793a\u3067\u304d\u308b\u30b9\u30dd\u30c3\u30c8\u3001\u79fb\u52d5\u3001\u30a8\u30ea\u30a2\u304c\u307e\u3060\u3042\u308a\u307e\u305b\u3093\u3002',
         mapCenter: fallback,
         routePoints: const [],
         markers: [
@@ -888,7 +1023,7 @@ class _NavigationSnapshot {
       _MapMarkerData(
         point: currentPoint,
         label: active.isMoving
-            ? '移動中'
+            ? '\u79fb\u52d5\u4e2d'
             : currentNode?.activity.title ?? selectedNode.activity.title,
         color: active.isMoving
             ? const Color(0xFF111827)
@@ -909,12 +1044,13 @@ class _NavigationSnapshot {
       selectedNode: selectedNode,
       isMoving: active.isMoving,
       currentTitle: active.isMoving
-          ? '移動中'
+          ? '\u79fb\u52d5\u4e2d'
           : currentNode?.activity.title ?? selectedNode.activity.title,
       currentTimeLabel: active.isMoving
           ? _moveTimeLabel(previousNode, nextNode)
           : _timeRange(currentNode?.activity ?? selectedNode.activity),
-      nextTitle: nextNode?.activity.title ?? '最終スポット',
+      nextTitle:
+          nextNode?.activity.title ?? '\u6700\u7d42\u30b9\u30dd\u30c3\u30c8',
       nextTimeLabel: nextNode == null ? '--:--' : _timeRange(nextNode.activity),
       detailTitle: selectedNode.activity.title,
       detailDescription: selectedNode.activity.notes.isEmpty
@@ -1066,13 +1202,21 @@ String _formatShortDate(DateTime value) {
 }
 
 String _formatTime(DateTime value) {
-  return '${value.hour.toString().padLeft(2, '0')} : '
-      '${value.minute.toString().padLeft(2, '0')} : '
+  return '${value.hour.toString().padLeft(2, '0')}:'
+      '${value.minute.toString().padLeft(2, '0')}:'
       '${value.second.toString().padLeft(2, '0')}';
 }
 
 String _weekday(DateTime value) {
-  const labels = ['月', '火', '水', '木', '金', '土', '日'];
+  const labels = [
+    '\u6708',
+    '\u706b',
+    '\u6c34',
+    '\u6728',
+    '\u91d1',
+    '\u571f',
+    '\u65e5',
+  ];
   return labels[value.weekday - 1];
 }
 

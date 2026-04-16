@@ -4,14 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/presentation/itinerary_detail_bottom_navigation.dart';
 import '../../../app/presentation/main_bottom_navigation.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../auth/domain/app_user.dart';
 import '../../auth/providers.dart';
+import '../../navigation/presentation/navigation_page.dart';
 import '../domain/itinerary_models.dart';
 import '../providers.dart';
+import 'itinerary_budget_page.dart';
+import 'itinerary_report_page.dart';
 
 class ItineraryEditorPage extends ConsumerStatefulWidget {
-  const ItineraryEditorPage({super.key, this.itineraryId});
+  const ItineraryEditorPage({
+    super.key,
+    this.itineraryId,
+    this.currentTab = ItineraryDetailTab.itinerary,
+  });
 
   final String? itineraryId;
+  final ItineraryDetailTab currentTab;
 
   @override
   ConsumerState<ItineraryEditorPage> createState() =>
@@ -46,180 +55,246 @@ class _ItineraryEditorPageState extends ConsumerState<ItineraryEditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final isEditing = widget.itineraryId != null;
     final detailAsync = isEditing
         ? ref.watch(itineraryDetailProvider(widget.itineraryId!))
         : const AsyncValue<ItineraryDetail?>.data(null);
     final currentUser = ref.watch(authStateProvider).asData?.value;
 
+    final isNavigateTab = widget.currentTab == ItineraryDetailTab.navigate;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(isEditing ? l10n.itineraryTitle : l10n.newItinerary),
-      ),
+      extendBody: isNavigateTab,
+      appBar: isNavigateTab
+          ? null
+          : AppBar(title: Text(_titleForTab(context, isEditing))),
       bottomNavigationBar: isEditing
           ? ItineraryDetailBottomNavigation(
               itineraryId: widget.itineraryId!,
-              currentTab: ItineraryDetailTab.itinerary,
+              currentTab: widget.currentTab,
             )
           : const MainBottomNavigation(currentTab: MainTab.create),
-      body: detailAsync.when(
-        data: (detail) {
-          if (detail != null && !_initializedFromData) {
-            _initializedFromData = true;
-            _titleController.text = detail.itinerary.title;
-            _destinationController.text = detail.itinerary.destination;
-            _startDate = detail.itinerary.startDate;
-            _endDate = detail.itinerary.endDate;
-          }
+      body: switch (widget.currentTab) {
+        ItineraryDetailTab.itinerary => _buildItineraryTab(
+          context,
+          detailAsync,
+          currentUser,
+          isEditing,
+        ),
+        ItineraryDetailTab.budget => _buildReadOnlyTab(
+          detailAsync,
+          (detail) => ItineraryBudgetView(detail: detail),
+        ),
+        ItineraryDetailTab.navigate =>
+          isEditing
+              ? ItineraryNavigationTab(itineraryId: widget.itineraryId!)
+              : _buildItineraryTab(
+                  context,
+                  detailAsync,
+                  currentUser,
+                  isEditing,
+                ),
+        ItineraryDetailTab.report => _buildReadOnlyTab(
+          detailAsync,
+          (detail) => ItineraryReportView(detail: detail),
+        ),
+      },
+    );
+  }
 
-          final canEdit =
-              !isEditing ||
-              detail?.itinerary.canEdit(currentUser?.uid ?? '') == true;
+  String _titleForTab(BuildContext context, bool isEditing) {
+    final l10n = context.l10n;
+    final isJapanese = Localizations.localeOf(context).languageCode == 'ja';
+    if (!isEditing) return l10n.newItinerary;
 
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              TextField(
-                controller: _titleController,
-                enabled: canEdit,
-                decoration: InputDecoration(labelText: l10n.tripTitleLabel),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _destinationController,
-                enabled: canEdit,
-                decoration: InputDecoration(labelText: l10n.destinationLabel),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: canEdit
-                          ? () => _pickDate(isStart: true)
-                          : null,
-                      child: Text(
-                        l10n.startDateButton(l10n.dateLabel(_startDate)),
-                      ),
+    return switch (widget.currentTab) {
+      ItineraryDetailTab.itinerary => l10n.itineraryTitle,
+      ItineraryDetailTab.budget => isJapanese ? '予算' : 'Budget',
+      ItineraryDetailTab.navigate => isJapanese ? 'ナビ' : 'Navigation',
+      ItineraryDetailTab.report => isJapanese ? 'レポート' : 'Report',
+    };
+  }
+
+  Widget _buildReadOnlyTab(
+    AsyncValue<ItineraryDetail?> detailAsync,
+    Widget Function(ItineraryDetail detail) builder,
+  ) {
+    final l10n = context.l10n;
+
+    return detailAsync.when(
+      data: (detail) {
+        if (detail == null) {
+          return Center(
+            child: Text(l10n.userFacingError('Itinerary not found.')),
+          );
+        }
+        return builder(detail);
+      },
+      error: (error, stackTrace) =>
+          Center(child: Text(l10n.userFacingError(error))),
+      loading: () => const Center(child: CircularProgressIndicator()),
+    );
+  }
+
+  Widget _buildItineraryTab(
+    BuildContext context,
+    AsyncValue<ItineraryDetail?> detailAsync,
+    AppUser? currentUser,
+    bool isEditing,
+  ) {
+    final l10n = context.l10n;
+
+    return detailAsync.when(
+      data: (detail) {
+        if (detail != null && !_initializedFromData) {
+          _initializedFromData = true;
+          _titleController.text = detail.itinerary.title;
+          _destinationController.text = detail.itinerary.destination;
+          _startDate = detail.itinerary.startDate;
+          _endDate = detail.itinerary.endDate;
+        }
+
+        final canEdit =
+            !isEditing ||
+            detail?.itinerary.canEdit(currentUser?.uid ?? '') == true;
+
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextField(
+              controller: _titleController,
+              enabled: canEdit,
+              decoration: InputDecoration(labelText: l10n.tripTitleLabel),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _destinationController,
+              enabled: canEdit,
+              decoration: InputDecoration(labelText: l10n.destinationLabel),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: canEdit ? () => _pickDate(isStart: true) : null,
+                    child: Text(
+                      l10n.startDateButton(l10n.dateLabel(_startDate)),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: canEdit
-                          ? () => _pickDate(isStart: false)
-                          : null,
-                      child: Text(l10n.endDateButton(l10n.dateLabel(_endDate))),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: canEdit && !_isSaving ? _save : null,
-                child: Text(_isSaving ? l10n.saving : l10n.saveOverview),
-              ),
-              const SizedBox(height: 24),
-              if (detail != null) ...[
-                Text(
-                  l10n.membersTitle,
-                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 8),
-                ...detail.members.map(
-                  (member) => Card(
-                    child: ListTile(
-                      title: Text(member.displayName),
-                      subtitle: Text(
-                        l10n.memberRole(
-                          member.email,
-                          l10n.roleLabel(member.role.name),
-                        ),
-                      ),
-                      trailing:
-                          detail.itinerary.ownerUid != member.uid && canEdit
-                          ? IconButton(
-                              onPressed: () => _removeMember(member.uid),
-                              icon: const Icon(Icons.person_remove),
-                            )
-                          : null,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _inviteEmailController,
-                  enabled: canEdit,
-                  decoration: InputDecoration(labelText: l10n.shareEmailLabel),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<ItineraryRole>(
-                  initialValue: _inviteRole,
-                  items: [
-                    DropdownMenuItem(
-                      value: ItineraryRole.viewer,
-                      child: Text(l10n.roleLabel(ItineraryRole.viewer.name)),
-                    ),
-                  ],
-                  onChanged: canEdit
-                      ? (value) {
-                          if (value != null) {
-                            setState(() {
-                              _inviteRole = value;
-                            });
-                          }
-                        }
-                      : null,
-                  decoration: InputDecoration(labelText: l10n.shareRoleLabel),
-                ),
-                const SizedBox(height: 12),
-                FilledButton.tonal(
-                  onPressed: canEdit && !_isInviting ? _inviteMember : null,
-                  child: Text(_isInviting ? l10n.sharing : l10n.addViewer),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  l10n.dailyPlan,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                if (detail.days.isEmpty)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(l10n.noDailyPlan),
-                    ),
-                  ),
-                ...detail.days.map(
-                  (day) => Card(
-                    child: ExpansionTile(
-                      title: Text(
-                        l10n.dayLabel(day.dayNumber, l10n.dateLabel(day.date)),
-                      ),
-                      subtitle: Text(day.summary),
-                      children: day.activities
-                          .map(
-                            (activity) => ListTile(
-                              title: Text(activity.title),
-                              subtitle: Text(
-                                '${activity.locationName}\n${activity.notes}',
-                              ),
-                              isThreeLine: activity.notes.isNotEmpty,
-                            ),
-                          )
-                          .toList(),
-                    ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: canEdit ? () => _pickDate(isStart: false) : null,
+                    child: Text(l10n.endDateButton(l10n.dateLabel(_endDate))),
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: canEdit && !_isSaving ? _save : null,
+              child: Text(_isSaving ? l10n.saving : l10n.saveOverview),
+            ),
+            const SizedBox(height: 24),
+            if (detail != null) ...[
+              Text(
+                l10n.membersTitle,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              ...detail.members.map(
+                (member) => Card(
+                  child: ListTile(
+                    title: Text(member.displayName),
+                    subtitle: Text(
+                      l10n.memberRole(
+                        member.email,
+                        l10n.roleLabel(member.role.name),
+                      ),
+                    ),
+                    trailing: detail.itinerary.ownerUid != member.uid && canEdit
+                        ? IconButton(
+                            onPressed: () => _removeMember(member.uid),
+                            icon: const Icon(Icons.person_remove),
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _inviteEmailController,
+                enabled: canEdit,
+                decoration: InputDecoration(labelText: l10n.shareEmailLabel),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<ItineraryRole>(
+                initialValue: _inviteRole,
+                items: [
+                  DropdownMenuItem(
+                    value: ItineraryRole.viewer,
+                    child: Text(l10n.roleLabel(ItineraryRole.viewer.name)),
+                  ),
+                ],
+                onChanged: canEdit
+                    ? (value) {
+                        if (value != null) {
+                          setState(() {
+                            _inviteRole = value;
+                          });
+                        }
+                      }
+                    : null,
+                decoration: InputDecoration(labelText: l10n.shareRoleLabel),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.tonal(
+                onPressed: canEdit && !_isInviting ? _inviteMember : null,
+                child: Text(_isInviting ? l10n.sharing : l10n.addViewer),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                l10n.dailyPlan,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              if (detail.days.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(l10n.noDailyPlan),
+                  ),
+                ),
+              ...detail.days.map(
+                (day) => Card(
+                  child: ExpansionTile(
+                    title: Text(
+                      l10n.dayLabel(day.dayNumber, l10n.dateLabel(day.date)),
+                    ),
+                    subtitle: Text(day.summary),
+                    children: day.activities
+                        .map(
+                          (activity) => ListTile(
+                            title: Text(activity.title),
+                            subtitle: Text(
+                              '${activity.locationName}\n${activity.notes}',
+                            ),
+                            isThreeLine: activity.notes.isNotEmpty,
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+              ),
             ],
-          );
-        },
-        error: (error, stackTrace) =>
-            Center(child: Text(l10n.userFacingError(error))),
-        loading: () => const Center(child: CircularProgressIndicator()),
-      ),
+          ],
+        );
+      },
+      error: (error, stackTrace) =>
+          Center(child: Text(l10n.userFacingError(error))),
+      loading: () => const Center(child: CircularProgressIndicator()),
     );
   }
 

@@ -12,11 +12,9 @@ import '../features/auth/providers.dart';
 import '../features/records/presentation/trip_record_list_page.dart';
 import '../features/records/presentation/trip_record_detail_page.dart';
 import '../features/itineraries/presentation/itinerary_editor_page.dart';
-import '../features/itineraries/presentation/itinerary_budget_page.dart';
 import '../features/itineraries/presentation/itinerary_create_page.dart';
 import '../features/itineraries/presentation/itinerary_json_import_page.dart';
 import '../features/itineraries/presentation/itinerary_feed_page.dart';
-import '../features/itineraries/presentation/itinerary_report_page.dart';
 import '../features/navigation/presentation/navigation_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/source_trips/presentation/source_trip_detail_page.dart';
@@ -117,19 +115,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/itineraries/:id/budget',
         builder: (context, state) {
-          return ItineraryBudgetPage(itineraryId: state.pathParameters['id']!);
+          return ItineraryEditorPage(
+            itineraryId: state.pathParameters['id']!,
+            currentTab: ItineraryDetailTab.budget,
+          );
         },
       ),
       GoRoute(
         path: '/itineraries/:id/navigate',
         builder: (context, state) {
-          return NavigationPage(itineraryId: state.pathParameters['id']!);
+          return ItineraryEditorPage(
+            itineraryId: state.pathParameters['id']!,
+            currentTab: ItineraryDetailTab.navigate,
+          );
         },
       ),
       GoRoute(
         path: '/itineraries/:id/report',
         builder: (context, state) {
-          return ItineraryReportPage(itineraryId: state.pathParameters['id']!);
+          return ItineraryEditorPage(
+            itineraryId: state.pathParameters['id']!,
+            currentTab: ItineraryDetailTab.report,
+          );
         },
       ),
       GoRoute(

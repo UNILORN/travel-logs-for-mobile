@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../app/presentation/itinerary_detail_bottom_navigation.dart';
 import '../domain/source_trip_models.dart';
@@ -28,38 +30,43 @@ class SourceTripDetailPage extends ConsumerWidget {
       );
     }
 
+    final isNavigateTab = currentTab == ItineraryDetailTab.navigate;
+
     return Scaffold(
+      extendBody: isNavigateTab,
       bottomNavigationBar: ItineraryDetailBottomNavigation(
         itineraryId: trip.id,
         currentTab: currentTab,
         routeBasePath: '/source-trips/${trip.id}',
       ),
-      body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) => [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 240,
-            leading: IconButton(
-              onPressed: () => context.pop(),
-              icon: const Icon(Icons.arrow_back),
+      body: isNavigateTab
+          ? _NavigateTab(trip: trip)
+          : NestedScrollView(
+              headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                SliverAppBar(
+                  pinned: true,
+                  expandedHeight: 240,
+                  leading: IconButton(
+                    onPressed: () => context.pop(),
+                    icon: const Icon(Icons.arrow_back),
+                  ),
+                  flexibleSpace: FlexibleSpaceBar(
+                    title: Text(
+                      trip.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    background: _TripHero(trip: trip),
+                  ),
+                ),
+              ],
+              body: switch (currentTab) {
+                ItineraryDetailTab.itinerary => _PlanTab(trip: trip),
+                ItineraryDetailTab.budget => _BudgetTab(trip: trip),
+                ItineraryDetailTab.report => _ReportTab(trip: trip),
+                ItineraryDetailTab.navigate => _NavigateTab(trip: trip),
+              },
             ),
-            flexibleSpace: FlexibleSpaceBar(
-              title: Text(
-                trip.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              background: _TripHero(trip: trip),
-            ),
-          ),
-        ],
-        body: switch (currentTab) {
-          ItineraryDetailTab.itinerary => _PlanTab(trip: trip),
-          ItineraryDetailTab.navigate => _NavigateTab(trip: trip),
-          ItineraryDetailTab.budget => _BudgetTab(trip: trip),
-          ItineraryDetailTab.report => _ReportTab(trip: trip),
-        },
-      ),
     );
   }
 }
@@ -206,75 +213,407 @@ class _NavigateTabState extends State<_NavigateTab> {
   Widget build(BuildContext context) {
     final spots = widget.trip.spots;
     final active = spots[_activeIndex];
+    final points = spots.map(_sourcePoint).toList();
+    final nextSpot = _activeIndex + 1 < spots.length
+        ? spots[_activeIndex + 1]
+        : null;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+    return Stack(
       children: [
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Positioned.fill(
+          child: FlutterMap(
+            options: MapOptions(
+              initialCenter: _sourcePoint(active),
+              initialZoom: 14,
+              interactionOptions: const InteractionOptions(
+                flags:
+                    InteractiveFlag.drag |
+                    InteractiveFlag.pinchZoom |
+                    InteractiveFlag.doubleTapZoom,
+              ),
+            ),
             children: [
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: CustomPaint(
-                  painter: _RoutePreviewPainter(spots),
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Chip(
-                        avatar: const Icon(Icons.map_outlined, size: 16),
-                        label: Text('${spots.length} route points'),
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'net.unilorn.travellogs',
+              ),
+              PolylineLayer(
+                polylines: [
+                  if (points.length > 1)
+                    Polyline(
+                      points: points,
+                      color: Theme.of(context).colorScheme.primary,
+                      strokeWidth: 5,
+                    ),
+                ],
+              ),
+              MarkerLayer(
+                markers: [
+                  for (var index = 0; index < spots.length; index += 1)
+                    Marker(
+                      point: _sourcePoint(spots[index]),
+                      width: 132,
+                      height: 64,
+                      alignment: Alignment.topCenter,
+                      child: _SourceMapPin(
+                        index: index + 1,
+                        label: spots[index].name,
+                        selected: index == _activeIndex,
                       ),
                     ),
-                  ),
-                ),
-              ),
-              ListTile(
-                leading: CircleAvatar(child: Text('${_activeIndex + 1}')),
-                title: Text(active.name),
-                subtitle: Text(
-                  'Day ${active.day}  ${active.time}-${active.endTime}\n'
-                  '${active.transport.label}  ${active.distanceKm.toStringAsFixed(1)} km',
-                ),
-                isThreeLine: true,
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Row(
-                  children: [
-                    IconButton.filledTonal(
-                      onPressed: _activeIndex == 0
-                          ? null
-                          : () => setState(() => _activeIndex -= 1),
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                    Expanded(
-                      child: Slider(
-                        value: _activeIndex.toDouble(),
-                        min: 0,
-                        max: (spots.length - 1).toDouble(),
-                        divisions: spots.length - 1,
-                        label: active.name,
-                        onChanged: (value) =>
-                            setState(() => _activeIndex = value.round()),
-                      ),
-                    ),
-                    IconButton.filledTonal(
-                      onPressed: _activeIndex == spots.length - 1
-                          ? null
-                          : () => setState(() => _activeIndex += 1),
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ],
-                ),
+                ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        _SpotTile(spot: active),
+        Positioned(
+          left: 16,
+          right: 16,
+          top: MediaQuery.paddingOf(context).top + 12,
+          child: _SourceNavigationHud(
+            active: active,
+            nextSpot: nextSpot,
+            onBack: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/itineraries');
+              }
+            },
+          ),
+        ),
+        Positioned(
+          left: 16,
+          right: 16,
+          bottom: 96,
+          child: _SourceNavigationDetail(
+            active: active,
+            activeIndex: _activeIndex,
+            spotCount: spots.length,
+            onPrevious: _activeIndex == 0
+                ? null
+                : () => setState(() => _activeIndex -= 1),
+            onNext: _activeIndex == spots.length - 1
+                ? null
+                : () => setState(() => _activeIndex += 1),
+            onChanged: (value) => setState(() => _activeIndex = value.round()),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SourceNavigationHud extends StatelessWidget {
+  const _SourceNavigationHud({
+    required this.active,
+    required this.nextSpot,
+    required this.onBack,
+  });
+
+  final SourceSpot active;
+  final SourceSpot? nextSpot;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Material(
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.94),
+          shape: const CircleBorder(),
+          elevation: 8,
+          child: IconButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: onBack,
+            icon: const Icon(Icons.arrow_back),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _SourceHudCard(
+            label: '\u73fe\u5728\u6642\u523b',
+            title: _time(now),
+            subtitle: _date(now),
+            icon: Icons.schedule,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _SourceHudCard(
+                label: '\u6b21\u306eSpot',
+                title: nextSpot?.name ?? '\u6700\u7d42\u30b9\u30dd\u30c3\u30c8',
+                subtitle: nextSpot == null
+                    ? '--:--'
+                    : 'Day ${nextSpot!.day} ${nextSpot!.time}-${nextSpot!.endTime}',
+                icon: Icons.flag_outlined,
+              ),
+              const SizedBox(height: 8),
+              _SourceHudCard(
+                label: '\u30a8\u30ea\u30a2',
+                title: active.name,
+                subtitle: '${active.time}-${active.endTime}',
+                icon: Icons.place,
+                dense: true,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SourceHudCard extends StatelessWidget {
+  const _SourceHudCard({
+    required this.label,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    this.dense = false,
+  });
+
+  final String label;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.16),
+            blurRadius: 30,
+            offset: const Offset(0, 16),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: dense ? 9 : 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 15, color: colors.primary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              title,
+              maxLines: dense ? 1 : 2,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  (dense
+                          ? theme.textTheme.titleSmall
+                          : theme.textTheme.titleMedium)
+                      ?.copyWith(fontWeight: FontWeight.w900),
+            ),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SourceNavigationDetail extends StatelessWidget {
+  const _SourceNavigationDetail({
+    required this.active,
+    required this.activeIndex,
+    required this.spotCount,
+    required this.onPrevious,
+    required this.onNext,
+    required this.onChanged,
+  });
+
+  final SourceSpot active;
+  final int activeIndex;
+  final int spotCount;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.16),
+            blurRadius: 30,
+            offset: const Offset(0, 16),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                IconButton.filledTonal(
+                  onPressed: onPrevious,
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Expanded(
+                  child: Slider(
+                    value: activeIndex.toDouble(),
+                    min: 0,
+                    max: (spotCount - 1).toDouble(),
+                    divisions: spotCount - 1,
+                    label: active.name,
+                    onChanged: onChanged,
+                  ),
+                ),
+                IconButton.filledTonal(
+                  onPressed: onNext,
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+            Text(
+              'Day ${active.day}',
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              active.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${active.time}-${active.endTime}  ${active.transport.label}  '
+              '${active.distanceKm.toStringAsFixed(1)} km',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              active.notes,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SourceMapPin extends StatelessWidget {
+  const _SourceMapPin({
+    required this.index,
+    required this.label,
+    required this.selected,
+  });
+
+  final int index;
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected
+        ? Theme.of(context).colorScheme.primary
+        : const Color(0xFF6B7280);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.24),
+                blurRadius: 16,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircleAvatar(
+                  radius: 10,
+                  backgroundColor: Colors.white,
+                  child: Text(
+                    '$index',
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Icon(Icons.arrow_drop_down, color: color, size: 26),
       ],
     );
   }
@@ -534,71 +873,6 @@ class _MetricBar extends StatelessWidget {
   }
 }
 
-class _RoutePreviewPainter extends CustomPainter {
-  const _RoutePreviewPainter(this.spots);
-
-  final List<SourceSpot> spots;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final background = Paint()..color = const Color(0xFFE8F3F1);
-    canvas.drawRect(Offset.zero & size, background);
-
-    if (spots.isEmpty) {
-      return;
-    }
-
-    final minLat = spots
-        .map((spot) => spot.latitude)
-        .reduce((a, b) => a < b ? a : b);
-    final maxLat = spots
-        .map((spot) => spot.latitude)
-        .reduce((a, b) => a > b ? a : b);
-    final minLng = spots
-        .map((spot) => spot.longitude)
-        .reduce((a, b) => a < b ? a : b);
-    final maxLng = spots
-        .map((spot) => spot.longitude)
-        .reduce((a, b) => a > b ? a : b);
-    final latRange = (maxLat - minLat).abs() < 0.001 ? 0.001 : maxLat - minLat;
-    final lngRange = (maxLng - minLng).abs() < 0.001 ? 0.001 : maxLng - minLng;
-
-    Offset project(SourceSpot spot) {
-      final x = 24 + ((spot.longitude - minLng) / lngRange) * (size.width - 48);
-      final y =
-          24 + (1 - ((spot.latitude - minLat) / latRange)) * (size.height - 48);
-      return Offset(x, y);
-    }
-
-    final path = Path()
-      ..moveTo(project(spots.first).dx, project(spots.first).dy);
-    for (final spot in spots.skip(1)) {
-      final offset = project(spot);
-      path.lineTo(offset.dx, offset.dy);
-    }
-
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = const Color(0xFF005F73)
-        ..strokeWidth = 4
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-
-    for (var index = 0; index < spots.length; index += 1) {
-      final offset = project(spots[index]);
-      canvas.drawCircle(offset, 8, Paint()..color = const Color(0xFFEE9B00));
-      canvas.drawCircle(offset, 4, Paint()..color = Colors.white);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _RoutePreviewPainter oldDelegate) =>
-      oldDelegate.spots != spots;
-}
-
 IconData _categoryIcon(SourceExpenseCategory category) {
   switch (category) {
     case SourceExpenseCategory.transport:
@@ -621,6 +895,16 @@ String _date(DateTime value) {
   final month = value.month.toString().padLeft(2, '0');
   final day = value.day.toString().padLeft(2, '0');
   return '${value.year}.$month.$day';
+}
+
+String _time(DateTime value) {
+  return '${value.hour.toString().padLeft(2, '0')}:'
+      '${value.minute.toString().padLeft(2, '0')}:'
+      '${value.second.toString().padLeft(2, '0')}';
+}
+
+LatLng _sourcePoint(SourceSpot spot) {
+  return LatLng(spot.latitude, spot.longitude);
 }
 
 String _yen(num value) => 'JPY ${value.toStringAsFixed(0)}';

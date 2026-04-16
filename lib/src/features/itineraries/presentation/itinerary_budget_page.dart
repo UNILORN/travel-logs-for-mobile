@@ -30,7 +30,7 @@ class ItineraryBudgetPage extends ConsumerWidget {
               child: Text(l10n.userFacingError('Itinerary not found.')),
             );
           }
-          return _BudgetBody(detail: detail);
+          return ItineraryBudgetView(detail: detail);
         },
         error: (error, stackTrace) =>
             Center(child: Text(l10n.userFacingError(error))),
@@ -40,8 +40,8 @@ class ItineraryBudgetPage extends ConsumerWidget {
   }
 }
 
-class _BudgetBody extends StatelessWidget {
-  const _BudgetBody({required this.detail});
+class ItineraryBudgetView extends StatelessWidget {
+  const ItineraryBudgetView({super.key, required this.detail});
 
   final ItineraryDetail detail;
 
